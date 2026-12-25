@@ -1,0 +1,19 @@
+{
+  "scenario": "tests-fail",
+  "operation": "runTests",
+  "description": "Pierwszy test zwraca false: status FAIL, liczniki FAILED (passed=1, failed=1, errors=0), kod procesu 1.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek return-false",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/return-false/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/return-false/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/return-false/client/result.json",
+    "derivation": null
+  }
+}

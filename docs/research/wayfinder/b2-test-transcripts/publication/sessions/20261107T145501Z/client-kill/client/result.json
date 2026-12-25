@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeydo",
+    "<B2_ROOT>/sessions/20261107T145501Z/client-kill/project/bin/app.prg",
+    "venu441mm",
+    "-t"
+  ],
+  "cwd": "<B2_ROOT>/sessions/20261107T145501Z/client-kill/project",
+  "started_utc": "2026-11-07T14:57:17Z",
+  "started_unix_ns": 1794063437238139069,
+  "limit_seconds": 30,
+  "termination": "process-exit",
+  "events": [
+    {
+      "action": "kill_client",
+      "trigger": "B2_WAIT_ENTERED",
+      "elapsed_seconds": 7.360530506000941
+    }
+  ],
+  "pid": 76,
+  "chunks": 7,
+  "returncode": -9,
+  "elapsed_seconds": 7.366076121001242,
+  "trigger_observed": true,
+  "sdk_summary": [],
+  "executed_tests": [
+    "b2_first",
+    "b2_second"
+  ],
+  "reported_test_counts": []
+}

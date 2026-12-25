@@ -1,0 +1,19 @@
+{
+  "scenario": "port-busy",
+  "operation": "checkPort",
+  "description": "Port symulatora 1234 przyjmuje połączenia: próba startu ma zostać odrzucona przed uruchomieniem symulatora.",
+  "stdout": null,
+  "stderr": null,
+  "exitCode": null,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": true,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek baseline",
+    "stdout": null,
+    "stderr": null,
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/case.json",
+    "derivation": "Brak transkryptu zajętego portu: B4 nie zaobserwował takiej kontroli (README B4, sekcja o pustym katalogu sesji 20261111T185006Z). Nagranie jest pochodną dwóch zapisanych faktów: działający symulator nasłuchuje na *:1234 (`simulator_listeners`), a kontrola wstępna B4 uznaje port za zajęty, gdy połączenie zostaje przyjęte (`preflight.port_1234_accepts_connection`; instrument: experiment.py, kontrola przed przypadkiem)."
+  }
+}

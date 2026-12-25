@@ -1,0 +1,26 @@
+{
+  "scenario": "contradictory-counters",
+  "operation": "runTests",
+  "description": "Sprzeczne liczniki: tabela RESULTS pokazuje dwa testy PASS i „Ran 2 tests”, a ostatnia linia mówi PASSED (passed=1, failed=1, errors=0). Werdykt, liczniki i statusy testów nie zgadzają się ze sobą. Pochodne: żaden transkrypt B1–B4 nie zawiera sprzecznych liczników.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek baseline",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/result.json",
+    "derivation": "Brak transkryptu ze sprzecznymi licznikami: B2 i B4 nie zaobserwowały takiego wyjścia (nagranie select-missing ma spójne liczniki). Bajty to transkrypt baseline B4 z jedną ręczną zmianą w stdout: „PASSED (passed=2, failed=0, errors=0)” na „PASSED (passed=1, failed=1, errors=0)”. Reszta stdout, stderr oraz fakty procesu (kod 1, process-exit) są z oryginału.",
+    "edits": [
+      {
+        "stream": "stdout",
+        "from": "PASSED (passed=2, failed=0, errors=0)",
+        "to": "PASSED (passed=1, failed=1, errors=0)"
+      }
+    ]
+  }
+}

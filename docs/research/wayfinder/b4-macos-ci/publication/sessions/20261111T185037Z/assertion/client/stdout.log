@@ -1,0 +1,26 @@
+------------------------------------------------------------------------------
+Executing test b2_first...
+DEBUG (19:50): B2_PAYLOAD=ASSERTION;TEST=first
+
+Error: Unhandled Exception
+Exception: ASSERTION FAILED
+Stack: 
+  - API code 0x30000203 
+  - API code 0x30000174 
+  - b2_first() at <B4_ROOT>/local/sessions/20261111T185037Z/assertion/project/source/ProbeApp.mc:13 0x10000053 
+  - evaluate_test_entries_0_to_2() at <B4_ROOT>/local/sessions/20261111T185037Z/assertion/project/bin/gen/006-B4644-00/source/UnitTests.mcgen:52 0x1000014d 
+  - runTest() at <B4_ROOT>/local/sessions/20261111T185037Z/assertion/project/bin/gen/006-B4644-00/source/UnitTests.mcgen:69 0x10000227 
+ERROR
+------------------------------------------------------------------------------
+Executing test b2_second...
+DEBUG (19:50): B2_PAYLOAD=ASSERTION;TEST=second
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+b2_first                            ERROR
+b2_second                           PASS
+Ran 2 tests
+
+FAILED (passed=1, failed=0, errors=1)

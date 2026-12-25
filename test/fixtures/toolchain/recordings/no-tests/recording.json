@@ -1,0 +1,19 @@
+{
+  "scenario": "no-tests",
+  "operation": "runTests",
+  "description": "Źródła bez adnotacji testów: puste strumienie klienta, brak werdyktu, samodzielny exit 1. Seria linuksowa B2, niezależna od B4.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B2 (Linux, SDK 9.2.0), sesja 20261107T145501Z, przypadek zero-tests",
+    "stdout": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/zero-tests/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/zero-tests/client/stderr.log",
+    "reference": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/zero-tests/client/result.json",
+    "derivation": null
+  }
+}

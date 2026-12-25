@@ -1,0 +1,29 @@
+{
+  "reportSchemaVersion": 1,
+  "run": {
+    "device": "fr255"
+  },
+  "mutants": [
+    { "state": "Killed" },
+    { "state": "Killed" },
+    { "state": "Survived" },
+    { "state": "Survived" },
+    { "state": "Survived" }
+  ],
+  "outcome": {
+    "counts": {
+      "Killed": 2, "Survived": 3, "Timeout": 0, "CompileError": 0, "RuntimeError": 0,
+      "Inconclusive": 0, "Pending": 0, "NotRun(limit)": 0, "Ignored": 0
+    },
+    "completeness": "complete",
+    "interrupted": false,
+    "missing": 0,
+    "score": {
+      "kind": "percent",
+      "binding": true,
+      "detected": 2,
+      "evaluated": 5,
+      "percent": 40
+    }
+  }
+}

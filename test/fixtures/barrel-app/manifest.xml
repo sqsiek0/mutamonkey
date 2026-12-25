@@ -1,0 +1,12 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application entry="FixtureApp" id="11111111-1111-1111-1111-111111111111" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.1.0" name="@Strings.AppName" type="watch-app">
+        <iq:products>
+            <iq:product id="venu441mm"/>
+        </iq:products>
+        <iq:permissions/>
+        <iq:languages/>
+        <iq:barrels>
+            <iq:depends name="Lib" version="1.0.0"/>
+        </iq:barrels>
+    </iq:application>
+</iq:manifest>

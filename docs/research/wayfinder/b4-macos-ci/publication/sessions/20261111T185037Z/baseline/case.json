@@ -1,0 +1,76 @@
+{
+  "case": "baseline",
+  "started_ns": 1794423038292759000,
+  "preflight": {
+    "foreign_simulators": 0,
+    "own_user_listeners_1234": 0,
+    "port_1234_accepts_connection": false
+  },
+  "compile_returncode": 0,
+  "simulator_listeners": [
+    {
+      "pid": 58838,
+      "command": "simulator",
+      "address": "*:1234",
+      "port": 1234
+    },
+    {
+      "pid": 58838,
+      "command": "simulator",
+      "address": "127.0.0.1:42877",
+      "port": 42877
+    }
+  ],
+  "listen_ready_seconds": 0.58445,
+  "client": {
+    "returncode": 1,
+    "termination": "process-exit",
+    "elapsed_seconds": 2.4877484580000004,
+    "sdk_summary": [
+      "PASSED (passed=2, failed=0, errors=0)"
+    ],
+    "reported_test_counts": [
+      2
+    ],
+    "executed_tests": [
+      "b2_first",
+      "b2_second"
+    ]
+  },
+  "prg_before_client": {
+    "exists": true,
+    "sha256": "fd5db14bc495aa55bd6134aa02e193d628cc1595babdd60e0f6edaf09de1c710",
+    "size": 96972,
+    "mtime_ns": 1794423040560574422
+  },
+  "prg_after_client": {
+    "exists": true,
+    "sha256": "fd5db14bc495aa55bd6134aa02e193d628cc1595babdd60e0f6edaf09de1c710",
+    "size": 96972,
+    "mtime_ns": 1794423040560574422
+  },
+  "simulator_alive_after_client": true,
+  "sdk_processes_after_cleanup": [],
+  "preexisting_sdk_processes_count": 8,
+  "sim_tmp_state": {
+    "exists": true,
+    "files": {
+      "com.garmin.connectiq/GARMIN/APPS/MEDIA/B4PROBE.PRG": {
+        "size": 96972,
+        "mtime_ns": 1794423043958647992,
+        "sha256": "254d373600ebff06060bde4643be7745925b175f916fc9469d381125d177f6c3"
+      },
+      "com.garmin.connectiq/GARMIN/Debug/B4PROBE.PRG.DEBUG.XML": {
+        "size": 25858,
+        "mtime_ns": 1794423042846640870,
+        "sha256": "a22a7ef474eaa5afab00924b7b6c3d653495474b01b7e1fc539d1b2da7a86a32"
+      },
+      "com.garmin.connectiq/GARMIN/sys.nfm": {
+        "size": 262144,
+        "mtime_ns": 1794423043870866482,
+        "sha256": "57110905a68011fa6b1ede1c09bed68b041964b5dc0d911ed13e189b6d124ede"
+      }
+    }
+  },
+  "finished_ns": 1794423045472353000
+}

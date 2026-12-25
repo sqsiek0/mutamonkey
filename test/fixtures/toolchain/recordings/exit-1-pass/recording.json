@@ -1,0 +1,19 @@
+{
+  "scenario": "exit-1-pass",
+  "operation": "runTests",
+  "description": "Werdykt PASSED przy kodzie procesu 1. Osobne nagranie scenariusza „exit 1 przy PASS”, żeby klasyfikator nie brał kodu procesu za werdykt.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B3 (macOS, SDK 9.2.0), evidence/003, scenariusz restored_baseline",
+    "stdout": "docs/research/wayfinder/b3-mutation-feasibility/source/evidence/003/restored_baseline/runtime/stdout.log",
+    "stderr": "docs/research/wayfinder/b3-mutation-feasibility/source/evidence/003/restored_baseline/runtime/stderr.log",
+    "reference": "docs/research/wayfinder/b3-mutation-feasibility/source/evidence/003/restored_baseline/runtime/result.json",
+    "derivation": null
+  }
+}

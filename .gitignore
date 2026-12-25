@@ -1,0 +1,27 @@
+# Local-only: HANDOFF.md
+HANDOFF.md
+
+.DS_Store
+
+node_modules/
+dist/
+# Katalog przebiegów po uruchomieniu mutamonkey w projekcie bez --out (np. w examples/validation).
+.mutamonkey/
+
+# Lokalne listy kontrolne agentów.
+.audit/
+# Raporty z pierwszego researchu: zostają lokalnie.
+docs/research/raport-*.md
+# Surowe wyniki eksperymentów wayfindera (w tym jednorazowe klucze prywatne).
+docs/research/wayfinder/*/local/
+
+# Dowody skilla verify (.claude/skills/verify): zostają lokalnie.
+.verify/
+
+# Local credentials
+*.der
+*.pem
+*.p12
+*.key
+.env
+.env.*

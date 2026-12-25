@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeydo",
+    "<B2_ROOT>/sessions/20261107T145501Z/zero-tests/project/bin/app.prg",
+    "venu441mm",
+    "-t"
+  ],
+  "cwd": "<B2_ROOT>/sessions/20261107T145501Z/zero-tests/project",
+  "started_utc": "2026-11-07T14:55:36Z",
+  "started_unix_ns": 1794063336615849405,
+  "limit_seconds": 30,
+  "termination": "process-exit",
+  "events": [],
+  "pid": 73,
+  "returncode": 1,
+  "elapsed_seconds": 6.44805260800058,
+  "trigger_observed": false,
+  "sdk_summary": [],
+  "executed_tests": [],
+  "reported_test_counts": []
+}

@@ -1,0 +1,62 @@
+{
+  "id": "strict-o0--type_error",
+  "scenario": "type_error",
+  "profile": "strict-o0",
+  "argv": [
+    "<SDK_ROOT>/bin/monkeyc",
+    "-f",
+    "<EXPERIMENT_ROOT>/raw/007-014-matrix/strict-o0--type_error/input/monkey.jungle",
+    "-d",
+    "venu441mm",
+    "-l",
+    "3",
+    "-O",
+    "0",
+    "-w",
+    "-y",
+    "<SIGNING_KEY>",
+    "-o",
+    "<EXPERIMENT_ROOT>/raw/007-014-matrix/strict-o0--type_error/output/app.prg"
+  ],
+  "cwd": "<EXPERIMENT_ROOT>/raw/007-014-matrix/strict-o0--type_error/input",
+  "env_overrides": {
+    "JAVA_TOOL_OPTIONS": "-Djava.awt.headless=true"
+  },
+  "timeout_seconds": 90,
+  "prg_before": false,
+  "input_sha256": {
+    "manifest.xml": "09ac2d3effdf5a16a875ca1c246c8bc6f0b7daa7d691cfc78c9f7d2a9e1214e9",
+    "monkey.jungle": "f3b7481625aa5612d799bace04e16b551870157881221686bf692735f5d7c4c3",
+    "resources/drawables.xml": "0bd90a8026fb19a312d592cb9a7c16ac1f93aca1641d2993e07389deabac88d3",
+    "resources/icon.png": "1abf73ea13075a57a7a13ced45d28a8e5909537002cbe48eaa95f3965d0fd442",
+    "resources/strings.xml": "6dc08aa57562b4e9d28cf66e05b9d5a65abbeab2dee143edb44abe04f898ba28",
+    "source/B1App.mc": "0b65e99d1c917978c6753299052e69e26c0a1a60e4a8cbd715f3cb523a0a9a76"
+  },
+  "start_ns": 1793732989670234000,
+  "end_ns": 1793732990822809000,
+  "exit_code": 105,
+  "timeout": false,
+  "execution_status": "completed",
+  "compiler_outcome": "nonzero_exit",
+  "prg_after": false,
+  "prg_size": null,
+  "prg_sha256": null,
+  "output_files": {
+    "gen/006-B4644-00/source/Rez.mcgen": {
+      "size": 30209,
+      "sha256": "df7032318b0f0f49f40e984e111a65cba8b9f565d4406d156e56ddf609e2f8bf"
+    },
+    "gen/resources/cache/i9fc0463b.mbc": {
+      "size": 6934,
+      "sha256": "f0f4d5f1f3ab796db2ba3951a657593726f28acba8417351c0bd804bcaf721c5"
+    },
+    "internal-mir/Rez.mir": {
+      "size": 164983,
+      "sha256": "e40377ed3d4e8391d0ec8d58520abf9d670e83f4e55ef771813cd8f1fd5472b8"
+    },
+    "mir/source/B1App.mir": {
+      "size": 5105,
+      "sha256": "34b56bf9a68990c589ad1592887756775b28f21ba082c05377d0335e5fb41a06"
+    }
+  }
+}

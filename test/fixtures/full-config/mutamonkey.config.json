@@ -1,0 +1,24 @@
+{
+  "configVersion": 1,
+  "device": "venu441mm",
+  "sdk": "ConnectIQ/Sdks/stub-sdk",
+  "key": "keys/developer_key.der",
+  "scope": ["source/"],
+  "limit": 20,
+  "timeouts": { "build": 60, "start": 30, "test": 45 },
+  "compile": { "typeCheckLevel": 3, "optimization": 0 },
+  "tests": { "sources": ["test/"], "helpers": ["test/Helpers.mc"] },
+  "exclude": [
+    { "target": "operator", "value": "DivisionNegation", "reason": "dzielenie przez zero" },
+    { "target": "id", "value": "0000000000000000000000000000000000000000000000000000000000000001", "reason": "mutant w kodzie diagnostycznym" }
+  ],
+  "equivalent": [
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000002",
+      "reason": "zmiana nie wpływa na zachowanie",
+      "inputIdentity": "input-sha256-placeholder",
+      "configIdentity": "config-identity-placeholder"
+    }
+  ],
+  "report": { "formats": ["json", "html"] }
+}

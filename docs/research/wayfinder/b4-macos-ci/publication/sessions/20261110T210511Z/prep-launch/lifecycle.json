@@ -1,0 +1,44 @@
+[
+  {
+    "event": "started",
+    "name": "simulator",
+    "pid": 16403,
+    "pgid": 16403,
+    "lstart": "Tue Nov 10 22:05:11 2026",
+    "argv": [
+      "<SDK>/bin/ConnectIQ.app/Contents/MacOS/simulator"
+    ],
+    "time_ns": 1794344711818721000
+  },
+  {
+    "event": "simulator-listening",
+    "ports": [
+      1234
+    ],
+    "time_ns": 1794344712276821000
+  },
+  {
+    "event": "cleanup",
+    "name": "simulator",
+    "pid": 16403,
+    "reason": "case-end",
+    "members_before": [
+      {
+        "pid": 16403,
+        "ppid": 16381,
+        "pgid": 16403,
+        "user": "<USER>",
+        "lstart": "Tue Nov 10 22:05:11 2026",
+        "command": "<SDK>/bin/ConnectIQ.app/Contents/MacOS/simulator"
+      }
+    ],
+    "time_ns": 1794344712696055000,
+    "signals": [
+      "SIGCONT",
+      "SIGTERM"
+    ],
+    "returncode": -15,
+    "members_after": [],
+    "done_ns": 1794344713383396000
+  }
+]

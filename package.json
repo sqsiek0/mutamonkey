@@ -1,0 +1,40 @@
+{
+  "name": "mutamonkey",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Mutation testing for Monkey C (Garmin Connect IQ)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.1"
+  },
+  "bin": {
+    "mutamonkey": "dist/cli.js",
+    "mmk": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "npm run build",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:sdk": "npm run build && node --test --test-concurrency=1 \"test/sdk/*.sdk.ts\"",
+    "check:english": "node scripts/check-english.ts",
+    "check": "npm run typecheck && npm run check:english && npm test",
+    "measure:validation": "npm run build && node scripts/measure-validation.ts",
+    "demo:device-scores": "node scripts/device-scores.ts fenix7=test/fixtures/device-scores/fenix7.json fr255=test/fixtures/device-scores/fr255.json venu3=test/fixtures/device-scores/venu3.json",
+    "demo:device-matrix": "npm run build && node scripts/device-matrix.ts --fixture",
+    "device-matrix": "npm run build && node scripts/device-matrix.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "parse5": "8.1.1",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@markw65/monkeyc-optimizer": "1.2.7",
+    "@markw65/prettier-plugin-monkeyc": "1.0.69",
+    "prettier": "3.9.10"
+  }
+}

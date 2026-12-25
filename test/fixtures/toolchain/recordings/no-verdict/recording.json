@@ -1,0 +1,19 @@
+{
+  "scenario": "no-verdict",
+  "operation": "runTests",
+  "description": "Puste stdout i stderr, brak linii werdyktu i liczników, kod procesu 1. SDK nie raportuje „Ran 0 tests” ani PASS.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek zero-tests",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/zero-tests/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/zero-tests/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/zero-tests/client/result.json",
+    "derivation": null
+  }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+  <iq:application id="ba5eba11ba5eba11ba5eba11ba5eba11" type="watch-app" name="@Strings.AppName" launcherIcon="@Drawables.LauncherIcon" entry="ValidationApp" minApiLevel="1.0.0">
+    <iq:products><iq:product id="venu441mm"/></iq:products>
+    <iq:permissions/>
+    <iq:languages><iq:language>eng</iq:language></iq:languages>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>

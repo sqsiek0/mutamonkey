@@ -1,0 +1,17 @@
+------------------------------------------------------------------------------
+Executing test b2_first...
+DEBUG (19:50): B2_PAYLOAD=BASELINE;TEST=first
+PASS
+------------------------------------------------------------------------------
+Executing test b2_second...
+DEBUG (19:50): B2_PAYLOAD=BASELINE;TEST=second
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+b2_first                            PASS
+b2_second                           PASS
+Ran 2 tests
+
+PASSED (passed=1, failed=1, errors=0)

@@ -1,0 +1,7 @@
+{
+    "appTypes": [{ "memoryLimit": 786432, "type": "watchApp" }],
+    "deviceFamily": "round-390x390",
+    "deviceId": "fenix7",
+    "displayName": "fenix7",
+    "partNumbers": [{ "connectIQVersion": "6.0.2", "firmwareVersion": 1733, "languages": [{ "code": "eng", "fontSet": "x" }], "number": "010" }]
+}

@@ -1,0 +1,19 @@
+{
+  "scenario": "tests-pass",
+  "operation": "runTests",
+  "description": "Dwa testy PASS z pełną sekcją RESULTS. Klient SDK (monkeydo) kończy się kodem 1 mimo werdyktu PASSED.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek baseline",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/client/result.json",
+    "derivation": null
+  }
+}

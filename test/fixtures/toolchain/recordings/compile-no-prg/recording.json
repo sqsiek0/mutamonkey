@@ -1,0 +1,19 @@
+{
+  "scenario": "compile-no-prg",
+  "operation": "compile",
+  "description": "Kod 0 i „BUILD SUCCESSFUL”, ale po buildzie nie ma pliku PRG.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 0,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek baseline (compile)",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/compile/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/compile/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/baseline/compile/result.json",
+    "derivation": "Bajty procesu to kopia nagrania B4 (kod 0, BUILD SUCCESSFUL). Brak PRG po udanym kodzie 0 jest syntetyczny: B1, B2 i B4 nie zaobserwowały takiego stanu. Nagranie sprawdza w executorze wymóg istniejącego artefaktu; zaobserwowany brak PRG po nieudanym buildzie pokrywają compile-error-100 i compile-error-105."
+  }
+}

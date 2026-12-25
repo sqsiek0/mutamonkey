@@ -1,0 +1,19 @@
+{
+  "scenario": "truncated-log",
+  "operation": "runTests",
+  "description": "Ucięty log: pierwszy test PASS, drugi wszedł w pętlę, log kończy się bez sekcji RESULTS. Proces zakończony sygnałem SIGTERM (-15).",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": null,
+  "signal": "SIGTERM",
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B2 (Linux, SDK 9.2.0), sesja 20261107T145501Z, przypadek partial-client-term",
+    "stdout": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/partial-client-term/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/partial-client-term/client/stderr.log",
+    "reference": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/partial-client-term/client/result.json",
+    "derivation": null
+  }
+}

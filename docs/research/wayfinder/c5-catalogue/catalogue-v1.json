@@ -1,0 +1,55 @@
+{
+  "catalogueVersion": "initial-1",
+  "inspiration": "https://stryker-mutator.io/docs/mutation-testing-elements/supported-mutators/",
+  "groups": [
+    {
+      "id": "comparison",
+      "label": "Porównania i granice",
+      "context": "Operator porównania w wyrażeniu dwuargumentowym",
+      "mutations": [
+        { "id": "LessThanBoundary", "before": "<", "after": "<=" },
+        { "id": "LessThanNegation", "before": "<", "after": ">=" },
+        { "id": "LessThanEqualBoundary", "before": "<=", "after": "<" },
+        { "id": "LessThanEqualNegation", "before": "<=", "after": ">" },
+        { "id": "GreaterThanBoundary", "before": ">", "after": ">=" },
+        { "id": "GreaterThanNegation", "before": ">", "after": "<=" },
+        { "id": "GreaterThanEqualBoundary", "before": ">=", "after": ">" },
+        { "id": "GreaterThanEqualNegation", "before": ">=", "after": "<" },
+        { "id": "EqualityNegation", "before": "==", "after": "!=" },
+        { "id": "InequalityNegation", "before": "!=", "after": "==" }
+      ]
+    },
+    {
+      "id": "arithmetic",
+      "label": "Działania matematyczne",
+      "context": "Operator arytmetyczny w wyrażeniu dwuargumentowym",
+      "mutations": [
+        { "id": "AdditionNegation", "before": "+", "after": "-" },
+        { "id": "SubtractionNegation", "before": "-", "after": "+" },
+        { "id": "MultiplicationNegation", "before": "*", "after": "/" },
+        { "id": "DivisionNegation", "before": "/", "after": "*" },
+        { "id": "RemainderToMultiplication", "before": "%", "after": "*" }
+      ]
+    },
+    {
+      "id": "logical",
+      "label": "Warunki logiczne",
+      "context": "Operator łączący dwa wyrażenia logiczne",
+      "mutations": [
+        { "id": "AndNegation", "before": "&&", "after": "||" },
+        { "id": "OrNegation", "before": "||", "after": "&&" },
+        { "id": "KeywordAndNegation", "before": "and", "after": "or" },
+        { "id": "KeywordOrNegation", "before": "or", "after": "and" }
+      ]
+    },
+    {
+      "id": "boolean",
+      "label": "Wartości logiczne",
+      "context": "Literał Boolean w kodzie aplikacji",
+      "mutations": [
+        { "id": "TrueNegation", "before": "true", "after": "false" },
+        { "id": "FalseNegation", "before": "false", "after": "true" }
+      ]
+    }
+  ]
+}

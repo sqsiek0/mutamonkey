@@ -1,0 +1,9 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:barrel module="Lib" id="11111111-2222-3333-4444-555555555555" minApiLevel="3.1.0" name="Lib" version="1.0.0">
+        <iq:products>
+            <iq:product id="venu441mm"/>
+        </iq:products>
+        <iq:permissions/>
+        <iq:languages/>
+    </iq:barrel>
+</iq:manifest>

@@ -1,0 +1,19 @@
+{
+  "scenario": "tests-hang",
+  "operation": "runTests",
+  "description": "Zawieszenie do limitu czasu: marker wejścia w pętlę, brak werdyktu, przerwanie przez deadline (B4: external-deadline, SIGTERM).",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": null,
+  "signal": "SIGTERM",
+  "termination": "external-deadline",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek native-loop",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/native-loop/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/native-loop/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/native-loop/client/result.json",
+    "derivation": null
+  }
+}

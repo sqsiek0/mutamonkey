@@ -1,0 +1,12 @@
+------------------------------------------------------------------------------
+Executing test goal_at_threshold...
+DEBUG (08:30): B3 boundary completed=5 target=5 expected=true
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+goal_at_threshold                   PASS
+Ran 1 test
+
+PASSED (passed=1, failed=0, errors=0)

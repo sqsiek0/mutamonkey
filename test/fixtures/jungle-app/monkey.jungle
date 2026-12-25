@@ -1,0 +1,6 @@
+project.manifest = manifest.xml
+# Plik source/Skip.mc leży w projekcie, ale nie ma go w sourcePath, więc kompilator go nie obejmuje.
+base.sourcePath = source/A.mc;source/sub;source/subway;test
+base.excludeAnnotations = noVenu
+venu441mm.sourcePath = $(base.sourcePath);alt
+venu441mm.excludeAnnotations = $(base.excludeAnnotations);extra

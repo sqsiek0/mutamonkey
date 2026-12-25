@@ -1,0 +1,19 @@
+{
+  "scenario": "tests-crash",
+  "operation": "runTests",
+  "description": "Awaria procesu klienta: ten sam częściowy log co w uciętym przebiegu, proces zabity SIGKILL (-9) przed werdyktem.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": null,
+  "signal": "SIGKILL",
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B2 (Linux, SDK 9.2.0), sesja 20261107T145501Z, przypadek client-kill",
+    "stdout": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/client-kill/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/client-kill/client/stderr.log",
+    "reference": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/client-kill/client/result.json",
+    "derivation": null
+  }
+}

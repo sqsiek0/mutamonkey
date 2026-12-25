@@ -1,0 +1,19 @@
+{
+  "scenario": "runtime-error",
+  "operation": "runTests",
+  "description": "Wyjątek Lang.Exception rzucony w teście: Unhandled Exception, status ERROR, liczniki FAILED (passed=1, failed=0, errors=1), kod procesu 1.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek runtime-error",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/runtime-error/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/runtime-error/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/runtime-error/client/result.json",
+    "derivation": null
+  }
+}

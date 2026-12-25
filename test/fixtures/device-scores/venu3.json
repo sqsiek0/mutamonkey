@@ -1,0 +1,18 @@
+{
+  "reportSchemaVersion": 1,
+  "run": {
+    "device": "venu3"
+  },
+  "outcome": {
+    "completeness": "partial",
+    "interrupted": false,
+    "missing": 1,
+    "score": {
+      "kind": "percent",
+      "binding": false,
+      "detected": 0,
+      "evaluated": 1,
+      "percent": 0
+    }
+  }
+}

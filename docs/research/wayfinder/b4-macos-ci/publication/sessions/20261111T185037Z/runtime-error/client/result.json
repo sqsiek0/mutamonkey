@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeydo",
+    "<B4_ROOT>/local/sessions/20261111T185037Z/runtime-error/project/bin/b4probe.prg",
+    "venu441mm",
+    "-t"
+  ],
+  "cwd": "<B4_ROOT>/local/sessions/20261111T185037Z/runtime-error/project",
+  "limit_seconds": 30,
+  "started_unix_ns": 1794423061272190000,
+  "termination": "process-exit",
+  "events": [],
+  "chunks": 28,
+  "pid": 59833,
+  "group_after_exit": [],
+  "returncode": 1,
+  "elapsed_seconds": 2.520636665999998,
+  "sdk_summary": [
+    "FAILED (passed=1, failed=0, errors=1)"
+  ],
+  "executed_tests": [
+    "b2_first",
+    "b2_second"
+  ],
+  "reported_test_counts": [
+    2
+  ]
+}

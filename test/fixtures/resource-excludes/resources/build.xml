@@ -1,0 +1,6 @@
+<resources>
+    <build>
+        <exclude file="../source/Generated.mc"/>
+        <exclude dir="../source/vendor" annotation="vendored"/>
+    </build>
+</resources>

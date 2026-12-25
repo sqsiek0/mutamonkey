@@ -1,0 +1,19 @@
+{
+  "scenario": "assertion-error",
+  "operation": "runTests",
+  "description": "Nieudana asercja Test.assert(false): Exception: ASSERTION FAILED, status ERROR, liczniki FAILED (passed=1, failed=0, errors=1), kod procesu 1.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261111T185037Z, przypadek assertion",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/assertion/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/assertion/client/stderr.log",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261111T185037Z/assertion/client/result.json",
+    "derivation": null
+  }
+}

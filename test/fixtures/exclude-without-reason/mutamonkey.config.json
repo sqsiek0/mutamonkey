@@ -1,0 +1,9 @@
+{
+  "configVersion": 1,
+  "device": "venu441mm",
+  "sdk": "/opt/connectiq-sdk",
+  "exclude": [
+    { "target": "operator", "value": "DivisionNegation" },
+    { "target": "file", "value": "source/Legacy.mc", "reason": "   " }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scenario": "simulator-start",
+  "operation": "startSimulator",
+  "description": "Start symulatora i gotowość: proces nasłuchuje na porcie (B4: simulator-listening). Strumienie to logi startu symulatora.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": null,
+  "signal": "SIGTERM",
+  "termination": "owner-stop",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B4 (macOS, SDK 9.2.0), sesja 20261110T210511Z, przypadek prep-launch",
+    "stdout": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261110T210511Z/prep-launch/simulator.stdout",
+    "stderr": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261110T210511Z/prep-launch/simulator.stderr",
+    "reference": "docs/research/wayfinder/b4-macos-ci/publication/sessions/20261110T210511Z/prep-launch/lifecycle.json",
+    "derivation": null
+  }
+}

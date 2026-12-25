@@ -1,0 +1,6 @@
+{
+  "configVersion": 1,
+  "device": "venu441mm",
+  "compile": { "typeCheckLevel": 3, "optimization": 0 },
+  "tests": { "sources": ["tests/"] }
+}

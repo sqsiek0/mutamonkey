@@ -1,0 +1,73 @@
+name: Surviving mutants
+
+on:
+  workflow_call:
+    secrets:
+      tool-read-token:
+        description: Read access to a private mutamonkey repository when called from another repository
+        required: false
+    inputs:
+      project-prefix:
+        description: Project directory relative to the repository root
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  annotate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          token: ${{ secrets.tool-read-token || github.token }}
+          path: tool
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Build mutamonkey
+        working-directory: tool
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: project
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: mutamonkey-${{ github.event.pull_request.head.sha }}
+          path: report
+
+      - name: Annotate the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PROJECT_PREFIX: ${{ inputs.project-prefix }}
+        run: |
+          log="$RUNNER_TEMP/annotate.log"
+          if ! bash tool/scripts/annotate-pr.sh project report 2>"$log"; then
+            marker=$(node -p 'crypto.randomUUID()')
+            echo "::stop-commands::$marker"
+            cat "$log"
+            printf '\n::%s::\n' "$marker"
+            exit 1
+          fi
+
+      - name: Explain unavailable results
+        if: failure()
+        run: echo '::notice::Mutation annotations unavailable. Check the report artifact, PR revision and build.'

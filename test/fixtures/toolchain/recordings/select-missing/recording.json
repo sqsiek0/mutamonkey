@@ -1,0 +1,19 @@
+{
+  "scenario": "select-missing",
+  "operation": "runTests",
+  "description": "Wybór nieistniejącego testu (`-t b2_does_not_exist`): „Ran 1 test” i FAILED (passed=0, failed=0, errors=1). Liczniki są spójne; to zapis błędu wyboru testu, nie sprzecznych liczników (B2, README sekcja „Wyniki testów i flag”).",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 1,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B2 (Linux, SDK 9.2.0), sesja 20261107T145501Z, przypadek select-missing",
+    "stdout": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/select-missing/client/stdout.log",
+    "stderr": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/select-missing/client/stderr.log",
+    "reference": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145501Z/select-missing/client/result.json",
+    "derivation": null
+  }
+}

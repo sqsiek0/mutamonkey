@@ -1,0 +1,2 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
+ERROR: venu441mm: <EXPERIMENT_ROOT>/raw/007-014-matrix/strict-o0--type_error/input/source/B1App.mc:17,8: Object of type '$.Toybox.Lang.String' does not match return type '$.Toybox.Lang.Number'.

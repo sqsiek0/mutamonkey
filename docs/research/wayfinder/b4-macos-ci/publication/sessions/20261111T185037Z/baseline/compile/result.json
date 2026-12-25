@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeyc",
+    "-f",
+    "monkey.jungle",
+    "-d",
+    "venu441mm",
+    "-o",
+    "bin/b4probe.prg",
+    "-y",
+    "<B4_ROOT>/local/probe-key.der",
+    "-t",
+    "-l",
+    "3"
+  ],
+  "cwd": "<B4_ROOT>/local/sessions/20261111T185037Z/baseline/project",
+  "limit_seconds": 60,
+  "started_unix_ns": 1794423038523746000,
+  "termination": "process-exit",
+  "events": [],
+  "chunks": 1,
+  "pid": 58778,
+  "group_after_exit": [],
+  "returncode": 0,
+  "elapsed_seconds": 2.30440475,
+  "sdk_summary": [],
+  "executed_tests": [],
+  "reported_test_counts": []
+}

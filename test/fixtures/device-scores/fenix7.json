@@ -1,0 +1,28 @@
+{
+  "reportSchemaVersion": 1,
+  "run": {
+    "device": "fenix7"
+  },
+  "mutants": [
+    { "state": "Killed" },
+    { "state": "Killed" },
+    { "state": "Killed" },
+    { "state": "Survived" }
+  ],
+  "outcome": {
+    "counts": {
+      "Killed": 3, "Survived": 1, "Timeout": 0, "CompileError": 0, "RuntimeError": 0,
+      "Inconclusive": 0, "Pending": 0, "NotRun(limit)": 0, "Ignored": 0
+    },
+    "completeness": "complete",
+    "interrupted": false,
+    "missing": 0,
+    "score": {
+      "kind": "percent",
+      "binding": true,
+      "detected": 3,
+      "evaluated": 4,
+      "percent": 75
+    }
+  }
+}

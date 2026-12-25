@@ -1,0 +1,19 @@
+{
+  "scenario": "compile-error-100",
+  "operation": "compile",
+  "description": "Błąd składni: kod 100, diagnostyka ERROR w stderr, brak PRG.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 100,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B2 (Linux, SDK 9.2.0), sesja 20261107T145801Z, przypadek matco-clean-build-fail, sonda monkeyc-1",
+    "stdout": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145801Z/matco-clean-build-fail/monkeyc-1/stdout.log",
+    "stderr": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145801Z/matco-clean-build-fail/monkeyc-1/stderr.log",
+    "reference": "docs/research/wayfinder/b2-test-transcripts/publication/sessions/20261107T145801Z/matco-clean-build-fail/monkeyc-1/result.json",
+    "derivation": null
+  }
+}

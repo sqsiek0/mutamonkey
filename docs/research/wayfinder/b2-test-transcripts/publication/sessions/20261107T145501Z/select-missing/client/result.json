@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeydo",
+    "<B2_ROOT>/sessions/20261107T145501Z/select-missing/project/bin/app.prg",
+    "venu441mm",
+    "-t",
+    "b2_does_not_exist"
+  ],
+  "cwd": "<B2_ROOT>/sessions/20261107T145501Z/select-missing/project",
+  "started_utc": "2026-11-07T14:55:56Z",
+  "started_unix_ns": 1794063356949008638,
+  "limit_seconds": 30,
+  "termination": "process-exit",
+  "events": [],
+  "pid": 71,
+  "chunks": 17,
+  "returncode": 1,
+  "elapsed_seconds": 7.461082443998748,
+  "trigger_observed": false,
+  "sdk_summary": [
+    "FAILED (passed=0, failed=0, errors=1)"
+  ],
+  "executed_tests": [
+    "b2_does_not_exist"
+  ],
+  "reported_test_counts": [
+    1
+  ]
+}

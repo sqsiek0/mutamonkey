@@ -1,0 +1,19 @@
+{
+  "scenario": "compile-error-105",
+  "operation": "compile",
+  "description": "Błąd typu przy -l 3: kod 105, diagnostyka niezgodności typu w stderr, brak PRG.",
+  "stdout": "stdout.log",
+  "stderr": "stderr.log",
+  "exitCode": 105,
+  "signal": null,
+  "termination": "process-exit",
+  "producesPrg": false,
+  "busy": null,
+  "source": {
+    "study": "B1 (macOS, SDK 9.2.0), macierz 007-014, przypadek strict-o0--type_error",
+    "stdout": "docs/research/wayfinder/b1-compiler-behavior/replay/evidence/007-014-matrix/strict-o0--type_error/stdout.log",
+    "stderr": "docs/research/wayfinder/b1-compiler-behavior/replay/evidence/007-014-matrix/strict-o0--type_error/stderr.log",
+    "reference": "docs/research/wayfinder/b1-compiler-behavior/replay/evidence/007-014-matrix/strict-o0--type_error/result.json",
+    "derivation": null
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "<SDK>/bin/monkeyc",
+    "-f",
+    "monkey.jungle",
+    "-d",
+    "venu441mm",
+    "-o",
+    "bin/app.prg",
+    "-y",
+    "<B2_ENV>/probe-key.der",
+    "-t",
+    "-l",
+    "3"
+  ],
+  "cwd": "<B2_ROOT>/sessions/20261107T145801Z/matco-clean-build-fail/project",
+  "started_utc": "2026-11-07T14:59:42Z",
+  "started_unix_ns": 1794063582914854900,
+  "limit_seconds": 120,
+  "termination": "process-exit",
+  "events": [],
+  "pid": 6,
+  "chunks": 1,
+  "returncode": 100,
+  "elapsed_seconds": 1.2402485820002767,
+  "trigger_observed": false,
+  "sdk_summary": [],
+  "executed_tests": [],
+  "reported_test_counts": []
+}

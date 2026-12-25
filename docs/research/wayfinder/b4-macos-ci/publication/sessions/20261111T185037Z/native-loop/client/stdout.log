@@ -1,0 +1,4 @@
+------------------------------------------------------------------------------
+Executing test b2_first...
+DEBUG (19:51): B2_PAYLOAD=LOOP;TEST=first
+DEBUG (19:51): B2_WAIT_ENTERED

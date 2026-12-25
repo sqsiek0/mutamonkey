@@ -1,0 +1,6 @@
+project.manifest = manifest.xml
+base.sourcePath = source;tests
+base.resourcePath = resources
+base.excludeAnnotations = boring
+venu441mm.sourcePath = $(base.sourcePath);alt
+venu3s.sourcePath = $(base.sourcePath);rect

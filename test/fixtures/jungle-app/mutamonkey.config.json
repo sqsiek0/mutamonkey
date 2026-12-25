@@ -1,0 +1,5 @@
+{
+  "configVersion": 1,
+  "device": "venu441mm",
+  "tests": { "sources": ["test/AppTest.mc"], "helpers": ["test/Helpers.mc"] }
+}

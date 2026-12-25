@@ -1,0 +1,23 @@
+------------------------------------------------------------------------------
+Executing test b2_first...
+DEBUG (19:51): B2_PAYLOAD=RUNTIME-ERROR;TEST=first
+
+Error: Unhandled Exception
+Stack: 
+  - b2_first() at <B4_ROOT>/local/sessions/20261111T185037Z/runtime-error/project/source/ProbeApp.mc:13 0x1000005d 
+  - evaluate_test_entries_0_to_2() at <B4_ROOT>/local/sessions/20261111T185037Z/runtime-error/project/bin/gen/006-B4644-00/source/UnitTests.mcgen:52 0x10000155 
+  - runTest() at <B4_ROOT>/local/sessions/20261111T185037Z/runtime-error/project/bin/gen/006-B4644-00/source/UnitTests.mcgen:69 0x1000022f 
+ERROR
+------------------------------------------------------------------------------
+Executing test b2_second...
+DEBUG (19:51): B2_PAYLOAD=RUNTIME-ERROR;TEST=second
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+b2_first                            ERROR
+b2_second                           PASS
+Ran 2 tests
+
+FAILED (passed=1, failed=0, errors=1)
