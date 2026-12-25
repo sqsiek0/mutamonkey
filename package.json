@@ -2,6 +2,7 @@
   "name": "mutamonkey",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Mutation testing for Monkey C (Garmin Connect IQ)",
   "type": "module",
   "engines": {
