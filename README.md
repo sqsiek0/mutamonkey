@@ -26,6 +26,17 @@ function test_isDone(logger as Test.Logger) as Lang.Boolean {
 
 See the [implementation](examples/validation/source/Intervals.mc) and [tests](examples/validation/tests/IntervalsTest.mc). A change that passes every test is a *surviving mutant*. Check whether it changes behavior you care about before adding a test.
 
+## Install the beta
+
+Use Node.js 24.14.1 or later. To install the [GitHub release](https://github.com/sqsiek0/mutamonkey/releases/tag/v0.1.0-beta.1) in your project, run
+
+```sh
+npm install --save-dev https://github.com/sqsiek0/mutamonkey/releases/download/v0.1.0-beta.1/mutamonkey-0.1.0-beta.1.tgz
+npx mmk --help
+```
+
+The package supplies both `mmk` and `mutamonkey`. The examples below use a source checkout because the package omits the test fixtures and example app.
+
 ## Try it without installing Garmin tools
 
 Use Node.js 24.14.1 or later. Run these commands in a terminal.
@@ -56,11 +67,11 @@ For your own project, replace the example path and pass `--device` with your ins
 
 The following screenshots show the same small test fixture using recorded SDK output. Its five selected mutants illustrate several outcomes. The 33-mutant example above has a different score.
 
-![CLI summary showing one surviving comparison in GoalBoundary.mc and a score of 75 percent](docs/images/terminal.png)
+![CLI summary showing one surviving comparison in GoalBoundary.mc and a score of 75 percent](https://raw.githubusercontent.com/sqsiek0/mutamonkey/v0.1.0-beta.1/docs/images/terminal.png)
 
 Open `report.html` in the printed run directory. Use `report.json` for automation. Treat the run directory as private because it includes project files.
 
-![HTML report with outcome counts and the surviving change](docs/images/report.png)
+![HTML report with outcome counts and the surviving change](https://raw.githubusercontent.com/sqsiek0/mutamonkey/v0.1.0-beta.1/docs/images/report.png)
 
 The score counts killed mutants and confirmed timeouts as detected. The denominator also includes survivors. A mutant that fails to compile does not enter the score. Check the assessment status before comparing scores. See [reports and exit codes](docs/report.md) and [how the compiler source list is verified](docs/source-check.md).
 

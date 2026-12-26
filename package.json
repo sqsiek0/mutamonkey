@@ -1,7 +1,18 @@
 {
   "name": "mutamonkey",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-beta.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sqsiek0/mutamonkey.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sqsiek0/mutamonkey/issues"
+  },
+  "homepage": "https://github.com/sqsiek0/mutamonkey#readme",
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
   "license": "MIT",
   "description": "Mutation testing for Monkey C (Garmin Connect IQ)",
   "type": "module",
