@@ -1,77 +1,77 @@
-# Kontrakt `report.json` dla konsumenta
+# `report.json` contract for consumers
 
-Ten dokument opisuje pola `report.json`, na których program albo agent czytający raport może polegać przy `reportSchemaVersion: 1`. Dla każdego mutanta odpowiada na cztery pytania: jaki kod zmieniono, jaki był wynik, który test wykrył zmianę i gdzie leżą zapisane dowody. `test/report-contract.test.ts` przypina te pola na przebiegach atrapy toolchainu. Atrapa nie tworzy trzech rzadkich przypadków wyboru `transcript`: ostatniej próby z niepustym stderr i stdout budowania naraz, ostatniej próby z samym stdout budowania i ostatniej próby bez żadnego z trzech logów. Te przypadki opisuje tylko ten dokument.
+This document describes the `report.json` fields that a program or agent reading a report can rely on when `reportSchemaVersion: 1`. For each mutant, it answers four questions: what code changed, what the result was, which test detected the change, and where the saved evidence is. `test/report-contract.test.ts` pins these fields for runs using the stub toolchain. The stub does not create three rare `transcript` selection cases: the last attempt has both non-empty stderr and build stdout, the last attempt has only build stdout, or the last attempt has none of the three logs. Only this document describes those cases.
 
-`report.json` leży w katalogu przebiegu (`<out>/<znacznik-UTC>-<losowy>/`), gdy `--report` obejmuje format `json`, co jest domyślne. `mutamonkey report --run <katalog>` odtwarza go z samego katalogu przebiegu, bez projektu i SDK. Odczyt raportu nie wykonuje mutanta ponownie. Pokazuje wynik zapisany przez `run`.
+`report.json` is in the run directory (`<out>/<UTC-timestamp>-<random>/`) when `--report` includes the `json` format, which is the default. `mutamonkey report --run <directory>` recreates it from the run directory alone, without the project or SDK. Reading a report does not run a mutant again. It shows the result saved by `run`.
 
-## Ścieżki
+## Paths
 
-Ścieżki w raporcie nie zaczynają się od `/` i nie zawierają segmentu `..`. Mają trzy różne podstawy.
+Paths in the report do not start with `/` and contain no `..` segment. They have three different bases.
 
-| Podstawa | Pola |
+| Base | Fields |
 | --- | --- |
-| Katalog przebiegu | `mutants[].dir`, `transcript`, `attempts[].dir`, `attempts[].logs.*`, `files.*`, `timeoutCheck.controlBaseline`, `baseline.attempt`, `baseline.logs.*`, `controlBaselines[].attempt`, `controlBaselines[].triggeredBy.mutant`, `interrupt.attempt` |
-| Katalog mutanta (`dir`) | `attempts[].retryOf.attempt`, `timeoutCheck.triggeredBy`, `timeoutCheck.retry`, `controlBaselines[].triggeredBy.attempt` |
-| Projekt | `mutants[].file`, `files[].path`, `survived[].file`. Kopia pliku sprzed zmiany leży w katalogu przebiegu pod `input/<ścieżka>`. |
+| Run directory | `mutants[].dir`, `transcript`, `attempts[].dir`, `attempts[].logs.*`, `files.*`, `timeoutCheck.controlBaseline`, `baseline.attempt`, `baseline.logs.*`, `controlBaselines[].attempt`, `controlBaselines[].triggeredBy.mutant`, `interrupt.attempt` |
+| Mutant directory (`dir`) | `attempts[].retryOf.attempt`, `timeoutCheck.triggeredBy`, `timeoutCheck.retry`, `controlBaselines[].triggeredBy.attempt` |
+| Project | `mutants[].file`, `files[].path`, `survived[].file`. The pre-change copy of a file is in the run directory under `input/<path>`. |
 
-W nienaruszonym katalogu przebiegu zapisanym przez `run` każda z tych ścieżek różna od `null` wskazuje istniejący plik albo katalog. Odnośniki do logów (`attempts[].logs`, `baseline.logs` i `transcript` mutanta innego niż `Killed`) raport wylicza przy każdym odczycie z plików na dysku. Odnośnik do logu pojawia się tylko wtedy, gdy log istnieje i ma treść. Pozostałe ścieżki, w tym `transcript` mutanta `Killed`, pochodzą z zapisanych plików JSON i raport nie sprawdza ich przy odczycie. Po ręcznym usunięciu pliku taki odnośnik zostaje.
+In an intact run directory saved by `run`, every non-null path points to an existing file or directory. Log references (`attempts[].logs`, `baseline.logs`, and the `transcript` of a mutant other than `Killed`) are calculated from files on disk whenever the report is read. A log reference appears only when the log exists and has content. Other paths, including the `transcript` of a `Killed` mutant, come from the saved JSON files and are not checked when reading the report. If a file is manually deleted, its reference remains.
 
-Po próbie `run` usuwa `workspace/` i `build/` (chyba że podano `--keep-workspaces`), więc raport nie odsyła do tych katalogów.
+After a run, `run` removes `workspace/` and `build/` (unless `--keep-workspaces` was supplied), so the report does not point to those directories.
 
-## Pola mutanta
+## Mutant fields
 
-Każdy element `mutants[]` ma pola z tabeli. Ścieżki w tabeli są względne wobec katalogu przebiegu, chyba że opis mówi inaczej.
+Each item in `mutants[]` has the fields in the table. Paths in the table are relative to the run directory unless the description says otherwise.
 
-| Pole | Znaczenie |
+| Field | Meaning |
 | --- | --- |
-| `id` | Identyfikator mutanta. |
-| `dir` | Katalog mutanta, np. `mutants/3f84c4da37dc`. Próby mutanta i jego zapisy leżą pod nim. Kontrolny baseline z procedury timeoutu leży poza nim, w `timeoutCheck.controlBaseline`. |
-| `file` | Ścieżka zmienionego pliku w projekcie. Kopia sprzed zmiany leży pod `input/<file>`. |
-| `location` | `line` i `column` miejsca zmiany, liczone od 1. Kolumna jest w jednostkach UTF-16 (`columnUnit`). |
-| `original`, `replacement` | Tekst przed zmianą i po niej. |
-| `change` | `line` wskazuje pierwszą zmienioną linię. `before` i `after` zawierają pełne linie przed zmianą i po niej, połączone znakiem LF. `contextBefore` i `contextAfter` obejmują najwyżej dwie linie po każdej stronie całego zmienionego fragmentu. `null`, gdy plik w obrazie wejścia nie zgadza się z zapisanym mutantem. |
-| `state` | Wynik mutanta: jeden z `Killed`, `Survived`, `Timeout`, `CompileError`, `RuntimeError`, `Inconclusive`, `Pending`, `NotRun(limit)`, `Ignored`. |
-| `reason` | Opis wyniku dla człowieka. Jego treść nie jest częścią kontraktu. |
-| `detectedBy` | Nazwy testów, którym końcowy wynik `Killed` przypisuje wykrycie zmiany. Niepuste tylko przy `Killed`. |
-| `failedTests` | Wszystkie testy ze statusem `FAIL` albo `ERROR` (nazwa, status, komunikaty) z próby, która dała `Killed`. Przy innych stanach puste. |
-| `transcript` | Główny dowód wyniku. Opis niżej. |
-| `attempts[]` | Próby mutanta w kolejności wykonania: katalog próby (`dir`), ponowienie (`retryOf`), wynik procesów budowania i testów oraz odnośniki do logów (`logs`). |
-| `files.mutant` | `mutant.json`, czyli zapis mutanta z planu. |
-| `files.verdict` | `verdict.json`, czyli jedyny zapis wyniku mutanta. `null`, gdy pliku brakuje przy odczycie. |
+| `id` | Mutant identifier. |
+| `dir` | Mutant directory, for example `mutants/3f84c4da37dc`. The mutant's attempts and records are under it. A timeout-procedure control baseline is outside it, at `timeoutCheck.controlBaseline`. |
+| `file` | Path to the changed project file. The pre-change copy is at `input/<file>`. |
+| `location` | `line` and `column` of the change, both 1-based. The column uses UTF-16 units (`columnUnit`). |
+| `original`, `replacement` | Text before and after the change. |
+| `change` | `line` is the first changed line. `before` and `after` contain the full lines before and after the change, joined with LF. `contextBefore` and `contextAfter` include up to two lines on each side of the entire changed fragment. `null` when the file in the input image does not match the saved mutant. |
+| `state` | Mutant result: one of `Killed`, `Survived`, `Timeout`, `CompileError`, `RuntimeError`, `Inconclusive`, `Pending`, `NotRun(limit)`, `Ignored`. |
+| `reason` | Human-readable description of the result. Its content is not part of the contract. |
+| `detectedBy` | Test names to which the final `Killed` result attributes detection of the change. Non-empty only for `Killed`. |
+| `failedTests` | All tests with status `FAIL` or `ERROR` (name, status, messages) from the attempt that produced `Killed`. Empty for other states. |
+| `transcript` | Main evidence for the result. Described below. |
+| `attempts[]` | Mutant attempts in execution order: attempt directory (`dir`), retry information (`retryOf`), build and test process results, and log references (`logs`). |
+| `files.mutant` | `mutant.json`, the mutant record from the plan. |
+| `files.verdict` | `verdict.json`, the only record of the mutant's result. `null` when the file is missing at read time. |
 
-## Odpowiedzi na cztery pytania
+## Answers to the four questions
 
-Miejsce i treść zmiany opisują `file`, `location`, `original` i `replacement`. Pełne linie znajdziesz w `change.before` i `change.after`.
+The location and content of the change are described by `file`, `location`, `original`, and `replacement`. Find the full lines in `change.before` and `change.after`.
 
-Jaki był wynik: `state`. Liczniki, kompletność i mutation score całego przebiegu są w `outcome`.
+The result is `state`. The counts, completeness, and mutation score for the full run are in `outcome`.
 
-Gdy brakuje `verdict.json`, wybrany mutant ma stan `Pending`. Pozostałe mutanty zachowują `Ignored` lub `NotRun(limit)` z planu. Jeśli liczniki różnią się od zapisanych w `run.json`, raport przelicza ocenę z dostępnych stanów i pomija porównanie z progiem. Wynik procentowy jest wtedy niewiążący. Przy zerowym mianowniku i dla nieważnego przebiegu raport pokazuje `N/A`. Pole `outcome.exitCode` zachowuje kod wyjścia pierwotnego przebiegu.
+When `verdict.json` is missing, a selected mutant has state `Pending`. Other mutants retain `Ignored` or `NotRun(limit)` from the plan. If the counts differ from those saved in `run.json`, the report recalculates the outcome from the available states and skips comparison with the threshold. The resulting percentage is non-binding. For a zero denominator and for an invalid run, the report shows `N/A`. `outcome.exitCode` retains the exit code of the original run.
 
-Po utracie werdyktu przebieg z kodem 0 lub 1 może mieć w odtworzonym raporcie `outcome.completeness` równe `partial`. Polecenie `annotate` sprawdza wtedy, czy każdy nierozstrzygnięty mutant był wybrany, ma stan `Pending` i `files.verdict` równe `null`. Sprawdza też zgodność liczników i oceny ze stanami mutantów. Brak werdyktu poza dodanymi liniami nie blokuje adnotacji. Nierozstrzygnięty mutant na dodanej linii nadal kończy `annotate` kodem 4.
+After a verdict is lost, a run with exit code 0 or 1 may have `outcome.completeness` set to `partial` in the recreated report. In that case, `annotate` checks that every unresolved mutant was selected, has state `Pending`, and has `files.verdict` set to `null`. It also checks that the counts and score agree with the mutant states. A missing verdict outside the added lines does not block annotation. An unresolved mutant on an added line still makes `annotate` exit with code 4.
 
-Który test wykrył zmianę: `detectedBy`. Test trafia tam tylko z dowodem wejścia do ciała testu, czyli ze statusem `FAIL` albo z ramką funkcji testu na stosie wyjątku. Każda nazwa z `detectedBy` jest w `failedTests`, a każda nazwa z `failedTests` jest w `baseline.expectedTests`. `failedTests` może zawierać testy spoza `detectedBy`, gdy test zakończył się błędem bez dowodu wejścia do ciała.
+The test that detected the change is in `detectedBy`. A test is included only with evidence that execution entered its body: a `FAIL` status or a test function frame on an exception stack. Every name in `detectedBy` is in `failedTests`, and every name in `failedTests` is in `baseline.expectedTests`. `failedTests` may include tests not in `detectedBy` when a test errored without evidence that execution entered its body.
 
-Gdzie są dowody: `transcript`, `attempts[].logs`, `files.mutant` i `files.verdict`. Przy `Killed` `transcript` to stdout klienta testów z próby, która rozstrzygnęła wynik. Przy innych stanach to pierwszy niepusty log ostatniej próby w kolejności: stdout testów, stderr budowania, stdout budowania. `transcript` jest `null`, gdy mutant nie miał prób albo ostatnia próba nie zostawiła żadnego z tych logów.
+Evidence is in `transcript`, `attempts[].logs`, `files.mutant`, and `files.verdict`. For `Killed`, `transcript` is the test client's stdout from the attempt that decided the result. For other states, it is the first non-empty log from the last attempt in this order: test stdout, build stderr, build stdout. `transcript` is `null` when the mutant had no attempts or the last attempt left none of those logs.
 
-## Czego raport nie mówi
+## What the report does not say
 
-Puste `detectedBy` nie oznacza braku pokrycia. Znaczy tylko, że końcowy wynik nie jest `Killed`. Raport nie mierzy pokrycia, więc nie wiadomo z niego, czy jakikolwiek test wykonał zmienioną linię. Puste `detectedBy` nie wyklucza też, że test padł w jednej z prób. Na przykład po timeoutzie ponowienie może dać `FAIL`, a wynik końcowy to wtedy `Inconclusive`. Takie szczegóły są tylko w `parse.json` i `tests.stdout.log` prób.
+An empty `detectedBy` does not mean there was no coverage. It only means the final result is not `Killed`. The report does not measure coverage, so it cannot tell you whether any test executed the changed line. An empty `detectedBy` also does not rule out a test failing in one of the attempts. For example, after a timeout, a retry may produce `FAIL`, while the final result is `Inconclusive`. Those details are available only in the attempt's `parse.json` and `tests.stdout.log`.
 
-`Timeout` liczy się do wykrytych mutantów, ale nie ma testu wykrywającego, więc `detectedBy` jest puste. Dowody timeoutu są w `timeoutCheck` i w `tests.json` prób.
+`Timeout` counts as a detected mutant, but has no detecting test, so `detectedBy` is empty. Timeout evidence is in `timeoutCheck` and the attempts' `tests.json` files.
 
-`Timeout` wymaga, żeby w obu próbach mutanta, w pierwszej i w ponowieniu, ruszył jakiś test, czyli żeby stdout testów miał linię `Executing test`. Gdy w którejkolwiek z nich klient testów doszedł do limitu bez takiej linii, wynik to `Inconclusive`, także przy przechodzącym kontrolnym baseline'ie. Taki przebieg ma ocenę częściową i kod wyjścia 2, a próg nie jest sprawdzany. Gdy kontrolny baseline nie przechodzi, przebieg jest nieważny (kod 3), tak jak przy każdym timeoucie. Pusty stdout pokazuje tylko, że klient nie skończył w limicie, a nie że program mutanta zaczął testy. `timeoutCheck` i logi obu prób zostają. `transcript` wskazuje ostatnią próbę: jej stdout testów, a gdy jest pusty, log budowania.
+`Timeout` requires at least one test to have started in both mutant attempts, the first attempt and the retry. That is, test stdout must contain an `Executing test` line in both. If the test client reaches its time limit without such a line in either attempt, the result is `Inconclusive`, even when the control baseline passes. Such a run has partial completeness and exit code 2, and the threshold is not checked. If the control baseline fails, the run is invalid (exit code 3), as with any timeout. Empty stdout shows only that the client did not finish within the limit, not that the mutant program started running tests. `timeoutCheck` and logs from both attempts are retained. `transcript` points to the last attempt: its test stdout, or, if that is empty, the build log.
 
-`RuntimeError` dostaje mutant, którego programu `shell` z SDK nie wysłał do symulatora. Narzędzie zapisuje każde wywołanie `shell push` w `tests.push.log` próby, a odczyt trafia do `tests.json` jako `push`: `pushed`, `failed` z komunikatem `shell` albo `unknown`, gdy logu nie ma. `shell` z SDK 9.2.0 kończy się kodem 0 także wtedy, gdy nie otworzył pliku, więc wysłanie liczy się tylko z linią `File pushed successfully`. Taki mutant ma jedną próbę, bez ponowienia i bez kontrolnego baseline'u, bo ta sama ścieżka zawiedzie tak samo. Dotyczy to wysłania nieudanego w pierwszej próbie. Gdy pierwsza próba doszła do limitu, a wysłanie zawiodło dopiero w ponowieniu, procedura timeoutu biegnie dalej i wynik to `Inconclusive` (ponowienie nie ma linii `Executing test`). Baseline z nieudanym wysłaniem unieważnia przebieg (kod 3). W każdej próbie, także baseline'u i ponowienia, narzędzie nie czeka na limit klienta testów: gdy w logu stoi domknięty wpis nieudanego wysłania programu, zatrzymuje sam klient, więc `tests.json` takiej próby ma `termination: "aborted"`, a symulator kończy się zwykłym `owner-stop`. Raport nie linkuje `tests.push.log`, a schemat `report.json` się nie zmienia.
+A mutant gets `RuntimeError` when the SDK's `shell` did not send its program to the simulator. The tool records every `shell push` invocation in the attempt's `tests.push.log`, and the read result appears in `tests.json` as `push`: `pushed`, `failed` with the `shell` message, or `unknown` when the log is missing. `shell` in SDK 9.2.0 exits with code 0 even when it did not open the file, so a push counts as successful only when the `File pushed successfully` line is present. Such a mutant has one attempt, with no retry or control baseline, because the same path will fail in the same way. This applies when the push fails on the first attempt. If the first attempt times out and the push fails only on the retry, the timeout procedure continues and the result is `Inconclusive` (the retry has no `Executing test` line). A failed baseline push invalidates the run (exit code 3). In every attempt, including baselines and retries, the tool does not wait for the test client limit: when the log contains a complete failed-program-push entry, it stops the client itself. Therefore, that attempt's `tests.json` has `termination: "aborted"`, and the simulator exits with the normal `owner-stop`. The report does not link to `tests.push.log`, and the `report.json` schema is unchanged.
 
-Linia `Executing test` też nie dowodzi, że zawiesił się kod mutanta. Narzędzie nie odróżnia pętli w teście od zawieszenia SDK po starcie testu, więc taki przypadek nadal daje `Timeout`. `report --run` odtwarza wynik zapisany w `verdict.json` i nie klasyfikuje mutantów od nowa, więc przebiegi zapisane przed tą zasadą zachowują swój `Timeout`.
+An `Executing test` line also does not prove that the mutant code hung. The tool cannot distinguish a loop in a test from the SDK hanging after a test starts, so the result is still `Timeout`. `report --run` recreates the result saved in `verdict.json` and does not classify mutants again, so runs saved before this rule retain their `Timeout` result.
 
-`Survived` znaczy, że w ostatniej próbie przeszły wszystkie testy z `baseline.expectedTests`. Inny zestaw testów daje `Inconclusive`, nie `Survived`. Raport nie wylicza testów osobno dla każdego mutanta.
+`Survived` means that all tests in `baseline.expectedTests` passed in the last attempt. A different set of tests produces `Inconclusive`, not `Survived`. The report does not calculate tests separately for each mutant.
 
-Raport nie podaje, która próba rozstrzygnęła wynik. To pole (`decidedBy`) jest tylko w `verdict.json`.
+The report does not say which attempt decided the result. That field (`decidedBy`) is only in `verdict.json`.
 
-## Przykłady
+## Examples
 
-Oba przykłady pochodzą z przebiegu na atrapie toolchainu SDK (`completeRun` w `test/helpers/study-runs.ts`), a nie z prawdziwego SDK. Projekt testowy ma plik `source/GoalBoundary.mc` i dwa testy, `b2_first` i `b2_second`. Wpisy są skrócone: bez `id`, `operators`, `groups`, `selected` i linii kontekstu w `change`.
+Both examples come from a run using the stub SDK toolchain (`completeRun` in `test/helpers/study-runs.ts`), not the real SDK. The test project has a `source/GoalBoundary.mc` file and two tests, `b2_first` and `b2_second`. The entries are shortened: `id`, `operators`, `groups`, `selected`, and context lines in `change` are omitted.
 
 ### Killed
 
@@ -111,7 +111,7 @@ Oba przykłady pochodzą z przebiegu na atrapie toolchainu SDK (`completeRun` w 
 }
 ```
 
-Z tego wpisu konsument odczyta, że w linii 17 `>=` zamieniono na `>` i test `b2_first` to wykrył. Przebieg testów z tej próby jest w `transcript`.
+From this entry, a consumer can read that `>=` was changed to `>` on line 17 and that test `b2_first` detected it. The test run from this attempt is in `transcript`.
 
 ### Survived
 
@@ -151,10 +151,10 @@ Z tego wpisu konsument odczyta, że w linii 17 `>=` zamieniono na `>` i test `b2
 }
 ```
 
-Z tego wpisu konsument odczyta, że w linii 5 `>=` zamieniono na `>`, a oba testy z `baseline.expectedTests` przeszły. Nie odczyta, czy którykolwiek z nich wykonał linię 5.
+From this entry, a consumer can read that `>=` was changed to `>` on line 5 and that both tests in `baseline.expectedTests` passed. The consumer cannot tell whether either test executed line 5.
 
-### Odpowiedniki w `examples/validation`
+### Corresponding examples in `examples/validation`
 
-Na prawdziwym SDK odpowiednikiem przykładu `Killed` jest mutant funkcji `remaining` w `source/Intervals.mc`: linia 8, `-` → `+`, czyli `return duration - elapsed;` → `return duration + elapsed;`. Oczekiwany wynik to `Killed` z `detectedBy: ["test_remaining"]`. Odpowiednikiem przykładu `Survived` jest mutant funkcji `isImproving` w `source/History.mc`: linia 16, `>` → `<=`. Żaden test nie wywołuje tej funkcji, więc oczekiwany wynik to `Survived` z pustym `detectedBy`. Wyniki w tym akapicie są oczekiwane według [README projektu](../examples/validation/README.md), a nie przepisane z wygenerowanego raportu.
+On the real SDK, the counterpart to the `Killed` example is the `remaining` function mutant in `source/Intervals.mc`: line 8, `-` → `+`, changing `return duration - elapsed;` to `return duration + elapsed;`. The expected result is `Killed` with `detectedBy: ["test_remaining"]`. The counterpart to the `Survived` example is the `isImproving` function mutant in `source/History.mc`: line 16, `>` → `<=`. No test calls this function, so the expected result is `Survived` with an empty `detectedBy`. The results in this paragraph are expected according to the [project README](../examples/validation/README.md), not copied from a generated report.
 
-Zobacz też [adnotacje o mutantach w GitHub Actions](github-annotations.md).
+See also [GitHub Actions mutant annotations](github-annotations.md).

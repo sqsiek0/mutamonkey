@@ -1,139 +1,137 @@
-# Walidacja na małym projekcie: zestaw kontrolny C1 i domyślne limity czasu
+# Validation on a small project: control set C1 and default timeouts
 
 
-## Projekt walidacyjny
+## Validation project
 
-`examples/validation` to mała aplikacja Connect IQ z natywnymi testami `(:test)` (opis w jej katalogu). Ma trzy zakresy, z których każdy daje inny stan mutanta:
+`examples/validation` is a small Connect IQ application with native `(:test)` tests (see its README). It has three scopes, each producing a different mutant state:
 
-| Plik | Zakres | Mutantów | Stan |
+| File | Scope | Mutants | State |
 | --- | --- | ---: | --- |
-| `source/Intervals.mc` | pokryty testami: każda funkcja ma test z przypadkiem granicznym i niegranicznym | 22 | `Killed`, każdy wykryty przez `test_<funkcja>` |
-| `source/History.mc` | celowo niepokryty: żaden test nie wywołuje tych funkcji | 10 | `Survived` |
-| `source/Caption.mc` | sklejanie napisów plusem: zamiana na minus nie przechodzi kontroli typów | 1 | `CompileError` |
+| `source/Intervals.mc` | test-covered: each function has a test with a boundary and a non-boundary case | 22 | `Killed`, each detected by `test_<function>` |
+| `source/History.mc` | intentionally uncovered: no test calls these functions | 10 | `Survived` |
+| `source/Caption.mc` | string concatenation with plus: replacing it with minus fails type checking | 1 | `CompileError` |
 
-Razem 33 mutanty. To przypięty zestaw: liczba mutantów w każdej funkcji jest zapisana w tabelach `COVERED` i `UNCOVERED` w `test/sdk/validation.sdk.ts`, więc zmiana w projekcie, która dodaje albo usuwa miejsce mutacji, zatrzymuje test. Pełny przebieg bez awarii kończy się kodem 0 z kompletną oceną i mutation score 68,75% (wykryte 22 z ocenionych 32); `CompileError` jest poza score.
+There are 33 mutants in total. This is a pinned set: the mutant count for each function is recorded in the `COVERED` and `UNCOVERED` tables in `test/sdk/validation.sdk.ts`, so the test fails if a project change adds or removes a mutation site. A full run without failures exits with code 0, a complete score, and a mutation score of 68.75% (22 detected out of 32 evaluated); `CompileError` is excluded from the score.
 
-## Zestaw kontrolny C1
+## Control set C1
 
-Pięć przypadków wykonuje `test/sdk/validation.sdk.ts` (`npm run test:sdk`) na prawdziwym SDK, symulatorze i `monkeydo`, każdorazowo na świeżej kopii projektu w katalogu tymczasowym.
+The five cases are run by `test/sdk/validation.sdk.ts` (`npm run test:sdk`) with the real SDK, simulator, and `monkeydo`, each time on a fresh project copy in a temporary directory.
 
-| # | Przypadek | Jak powstaje | Stan | Kod wyjścia |
+| # | Case | How it is produced | State | Exit code |
 | --- | --- | --- | --- | --- |
-| 1 | mutacja wykryta | mutant w `Intervals.mc`, np. `duration - elapsed` na `+` | `Killed`, wykrywa `test_remaining` | 0 |
-| 2 | mutacja celowo niepokryta | mutant w `History.mc` | `Survived` | 0 |
-| 3 | osobny błąd budowania | `name + state` na `-` w `Caption.mc`; kompilator kończy się kodem 105 | `CompileError` | 0 |
-| 4 | osobna awaria wykonania | symulator jednej próby ginie w trakcie jej testów | `RuntimeError` | 2 |
-| 5 | zatrzymanie przy nieprzechodzącym baseline | test `always_fails` dopisany do buildu | przebieg nieważny, mutanty `Pending` bez prób | 3 |
+| 1 | detected mutation | mutant in `Intervals.mc`, for example `duration - elapsed` changed to `+` | `Killed`, detected by `test_remaining` | 0 |
+| 2 | intentionally uncovered mutation | mutant in `History.mc` | `Survived` | 0 |
+| 3 | separate compilation error | `name + state` changed to `-` in `Caption.mc`; the compiler exits with code 105 | `CompileError` | 0 |
+| 4 | separate runtime failure | the simulator for one attempt is killed while its tests are running | `RuntimeError` | 2 |
+| 5 | stop on a failing baseline | the `always_fails` test is added to the build | invalid run, mutants `Pending` with no attempts | 3 |
 
-**Przypadki 1–3** zachodzą w jednym przebiegu. Dla każdego z 33 mutantów test sprawdza stan z tabeli powyżej, dokładnie jedną próbę i komplet dowodów (`compile.json`, `program.json`, `tests.json`, `parse.json` i logi). Dowodem zbudowania i wykonania właściwego, świeżego programu jest skrót PRG każdego mutanta różny od skrótu baseline. `Killed` wymaga nieudanego testu z dowodem wejścia do jego ciała (status `FAIL`, `returned-false`), a `Survived` przechodzi wszystkich 12 testów. Mutant `CompileError` nie ma programu ani dowodów testów: kompilator odrzucił go diagnostyką `Cannot perform operation 'sub' on types`.
+**Cases 1–3** occur in one run. For each of the 33 mutants, the test checks the state in the table above, exactly one attempt, and complete evidence (`compile.json`, `program.json`, `tests.json`, `parse.json`, and logs). A different PRG hash for each mutant than the baseline proves that the correct fresh program was built and run. `Killed` requires a failing test with evidence that its body was entered (status `FAIL`, `returned-false`), while `Survived` passes all 12 tests. The `CompileError` mutant has no program or test evidence: the compiler rejected it with `Cannot perform operation 'sub' on types`.
 
-**Przypadek 4.** Po zapisaniu planu test czeka, aż w próbie ostatniego mutanta w kolejności wykonania ruszy klient testów (`tests.stdout.log`), i wtedy ubija SIGKILL symulator tej sesji. Symulator rozpoznaje po prywatnym `TMPDIR` próby w jego środowisku, więc żaden inny symulator na maszynie nie jest dotknięty. Ostatni mutant gwarantuje, że po awarii żadna próba nie potrzebuje symulatora. Próba ma program z prawdziwego kompilatora i dowody klienta testów, a sesja symulatora skończyła się sama (`process-exit`) przed zatrzymaniem przez właściciela; status wyjścia jest nieznany (`exit status unknown`), bo symulator uruchomiony przez Launch Services nie jest procesem potomnym, a `pid` w dowodach to PID ubitej aplikacji; to rozpoznana awaria narzędzia, nie timeout. Pozostałe 32 mutantów ma stany z przebiegu bez awarii. `RuntimeError` jest poza score i nie jest wykryciem: ocena jest częściowa z jednym nierozstrzygniętym mutantem, a prowizoryczny score pomija cel awarii.
+**Case 4.** After saving the plan, the test waits for the test client to start (`tests.stdout.log`) during the last mutant attempt in execution order, then sends SIGKILL to that session’s simulator. The test identifies the simulator from the attempt’s private `TMPDIR` in its environment, so no other simulator on the machine is affected. Using the last mutant guarantees that no later attempt needs the simulator. The attempt has a program from the real compiler and test-client evidence. The simulator session had already ended on its own (`process-exit`) before the owner stopped it; the exit status is unknown (`exit status unknown`) because a simulator launched through Launch Services is not a child process, and the `pid` in the evidence is the killed application’s PID. This is a recognized tool failure, not a timeout. The other 32 mutants have the same states as in the successful run. `RuntimeError` is excluded from the score and is not a detection: the score is partial with one unresolved mutant, and the provisional score excludes the target of the failure.
 
-**Przypadek 5.** Test dopisuje katalog `failing` do `base.sourcePath` w kopii `monkey.jungle`, tak że `always_fails` wchodzi do buildu. Przebieg bez mutacji wykonuje prawdziwy klient testów: 12 testów projektu przechodzi, `always_fails` zwraca false. Narzędzie kończy się kodem 3 i komunikatem o przyczynie, żaden mutant nie dostaje katalogu próby, a każdy ma w `verdict.json` stan `Pending` z powodem. Score jest `N/A`.
+**Case 5.** The test adds the `failing` directory to `base.sourcePath` in a copy of `monkey.jungle`, so `always_fails` is included in the build. The unmutated run uses the real test client: all 12 project tests pass, and `always_fails` returns false. The tool exits with code 3 and a reason message. No mutant gets an attempt directory, and each has a `Pending` state with a reason in `verdict.json`. The score is `N/A`.
 
-Po każdym z trzech przebiegów test sprawdza, że nie został żaden proces SDK; w przypadku 4 także, że port sesji nie nasłuchuje.
+After each of the three runs, the test checks that no SDK process remains. For case 4, it also checks that the session port is no longer listening.
 
-## Pomiar czasu pełnego przebiegu
+## Full-run timing measurement
 
-### Metoda
+### Method
 
-`npm run measure:validation -- [--repeats N]` (`scripts/measure-validation.ts`, domyślnie trzy powtórzenia) wykonuje N pełnych przebiegów `mutamonkey run` bez flag limitów czasu, każdy na świeżej kopii projektu walidacyjnego w osobnym procesie CLI. Czas przebiegu to czas procesu CLI od uruchomienia do zakończenia, czyli do gotowego raportu; to zakres z C1, łącznie z budowaniem, testami bez mutacji i próbami mutantów. Etapy liczy `test/helpers/run-timing.ts` z dowodów w katalogu przebiegu:
+`npm run measure:validation -- [--repeats N]` (`scripts/measure-validation.ts`, three repetitions by default) runs N full `mutamonkey run` executions without timeout flags. Each uses a fresh copy of the validation project in a separate CLI process. Run time is the CLI process duration from launch to completion, when the report is ready; this covers C1, including the build, unmutated tests, and mutant attempts. `test/helpers/run-timing.ts` calculates the stages from evidence in the run directory:
 
-| Etap | Źródło w katalogu przebiegu | Ogranicza go |
+| Stage | Source in run directory | Limited by |
 | --- | --- | --- |
-| budowanie | `compile.json`: czas procesu `monkeyc` | `--timeout-build` |
-| start symulatora | `tests.json`: czas od uruchomienia symulatora do nasłuchu na porcie | `--timeout-start` |
-| testy | `tests.json`: czas procesu `monkeydo` | `--timeout-test` |
-| zatrzymanie symulatora | `tests.json`: od końca klienta testów do zamknięcia sesji symulatora | brak limitu |
+| build | `compile.json`: `monkeyc` process time | `--timeout-build` |
+| simulator startup | `tests.json`: time from simulator launch until it listens on the port | `--timeout-start` |
+| tests | `tests.json`: `monkeydo` process time | `--timeout-test` |
+| simulator shutdown | `tests.json`: from test-client completion until the simulator session closes | no timeout |
 
-Pomiar odrzuca powtórzenie, które zakończyło się kodem innym niż 0, ma ocenę niekompletną albo zostawiło proces SDK, i kończy się kodem 1, gdy któryś przebieg przekroczył 10 minut. Wolny test `validation.sdk.ts` drukuje ten sam podział dla swojego pełnego przebiegu, a limitem czasu tego testu jest cel 10 minut.
+The measurement rejects any repetition that exits with a nonzero code, has an incomplete score, or leaves an SDK process behind. It exits with code 1 if any run exceeds 10 minutes. The slow `validation.sdk.ts` test prints the same breakdown for its full run and has a 10-minute timeout.
 
-### Wynik pomiaru
+### Measurement results
 
-Pełne wyjście `npm run measure:validation` z 25 listopada 2026 r., 14:43–14:52 UTC. `darwin 25.6.0` to jądro macOS 26.6.2.
+Translated output from `npm run measure:validation` on November 25, 2026, 14:43–14:52 UTC. `darwin 25.6.0` is the macOS 26.6.2 kernel.
 
 ```text
-Pomiar czasu przebiegu: examples/validation
-Warunki: darwin 25.6.0 arm64, 10 CPU (Apple M1 Pro), Node v24.14.1, SDK 9.2.0, mutamonkey 0.0.0, 2026-11-25T14:43:22.172Z.
+Run timing: examples/validation
+Environment: darwin 25.6.0 arm64, 10 CPU (Apple M1 Pro), Node v24.14.1, SDK 9.2.0, mutamonkey 0.0.0, 2026-11-25T14:43:22.172Z.
 
-Czas przebiegu to czas procesu `mutamonkey run` od uruchomienia do gotowego raportu. Etapy liczone są z dowodów w katalogach
-przebiegów: budowanie to czas procesu `monkeyc`, start symulatora to czas od uruchomienia symulatora do nasłuchu na porcie,
-testy to czas procesu `monkeydo`, zatrzymanie symulatora to czas od końca klienta testów do zamknięcia sesji symulatora.
-„Poza próbami” to reszta czasu procesu (start CLI, odczyt projektu, obraz wejścia, plan, zapisy dowodów i raportów).
-W komórce etapu: suma czasu etapu i najdłuższa pojedyncza próba. Obciążenie to średnia liczba procesów z ostatniej
-minuty, przed powtórzeniem i po nim.
+Run time covers the CLI process from launch until the report is ready. Stage times come from run artifacts.
+Build and test times cover the monkeyc and monkeydo processes respectively. Startup ends when the simulator
+listens on its port. Shutdown starts when the client exits and ends when the simulator session closes.
+Other time includes CLI startup, project loading, the input image, planning, evidence and reports.
+Each stage shows its total and longest attempt. Load is the one-minute average before and after each run.
 
-| Powtórzenie | Czas przebiegu | Próby | budowanie (monkeyc) | start symulatora | testy (monkeydo) | zatrzymanie symulatora | Poza próbami | Obciążenie |
+| Run | Duration | Attempts | Build (monkeyc) | Simulator startup | Tests (monkeydo) | Shutdown | Other | Load |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 159.1 s | 34 | 71.1 s (maks. 3.41 s) | 5.3 s (maks. 0.21 s) | 81.0 s (maks. 2.59 s) | 1.0 s (maks. 0.10 s) | 0.6 s | 13.4 → 12.1 |
-| 2 | 159.9 s | 34 | 71.7 s (maks. 4.06 s) | 5.4 s (maks. 0.27 s) | 81.1 s (maks. 2.70 s) | 1.1 s (maks. 0.13 s) | 0.6 s | 12.1 → 8.4 |
-| 3 | 156.2 s | 34 | 68.4 s (maks. 2.53 s) | 5.3 s (maks. 0.21 s) | 80.8 s (maks. 2.66 s) | 1.0 s (maks. 0.04 s) | 0.6 s | 8.4 → 5.9 |
+| 1 | 159.1 s | 34 | 71.1 s (max. 3.41 s) | 5.3 s (max. 0.21 s) | 81.0 s (max. 2.59 s) | 1.0 s (max. 0.10 s) | 0.6 s | 13.4 → 12.1 |
+| 2 | 159.9 s | 34 | 71.7 s (max. 4.06 s) | 5.4 s (max. 0.27 s) | 81.1 s (max. 2.70 s) | 1.1 s (max. 0.13 s) | 0.6 s | 12.1 → 8.4 |
+| 3 | 156.2 s | 34 | 68.4 s (max. 2.53 s) | 5.3 s (max. 0.21 s) | 80.8 s (max. 2.66 s) | 1.0 s (max. 0.04 s) | 0.6 s | 8.4 → 5.9 |
 
-Powtórzenie 1, pierwsza próba (baseline/attempts/0001, zimny start): budowanie 2.18 s, start symulatora 0.21 s, testy 2.47 s.
-Powtórzenie 2, pierwsza próba (baseline/attempts/0001, zimny start): budowanie 2.21 s, start symulatora 0.21 s, testy 2.46 s.
-Powtórzenie 3, pierwsza próba (baseline/attempts/0001, zimny start): budowanie 2.53 s, start symulatora 0.16 s, testy 2.43 s.
+Repetition 1, first attempt (baseline/attempts/0001, cold start): build 2.18 s, simulator startup 0.21 s, tests 2.47 s.
+Repetition 2, first attempt (baseline/attempts/0001, cold start): build 2.21 s, simulator startup 0.21 s, tests 2.46 s.
+Repetition 3, first attempt (baseline/attempts/0001, cold start): build 2.53 s, simulator startup 0.16 s, tests 2.43 s.
 
-Etap we wszystkich powtórzeniach (102 prób). „Dłużej niż 3× mediana” liczy próby, w których etap trwał więcej niż
-trzy mediana tego etapu: to próby rozciągnięte przez obciążenie maszyny, które podnoszą średnią i maksimum.
-  budowanie (monkeyc)        mediana   1.96 s, średnia   2.07 s, maksimum   4.06 s, dłużej niż 3× mediana: 0 z 102
-  start symulatora           mediana   0.16 s, średnia   0.16 s, maksimum   0.27 s, dłużej niż 3× mediana: 0 z 99
-  testy (monkeydo)           mediana   2.45 s, średnia   2.45 s, maksimum   2.70 s, dłużej niż 3× mediana: 0 z 99
-  zatrzymanie symulatora     mediana   0.03 s, średnia   0.03 s, maksimum   0.13 s, dłużej niż 3× mediana: 3 z 99
+All repetitions by stage (102 attempts). “Over 3× median” counts attempts where a stage took more than three times its median; these are attempts stretched by machine load that raise the average and maximum.
+  build (monkeyc)        median   1.96 s, mean   2.07 s, maximum   4.06 s, over 3× median: 0 of 102
+  simulator startup           median   0.16 s, mean   0.16 s, maximum   0.27 s, over 3× median: 0 of 99
+  tests (monkeydo)           median   2.45 s, mean   2.45 s, maximum   2.70 s, over 3× median: 0 of 99
+  simulator shutdown     median   0.03 s, mean   0.03 s, maximum   0.13 s, over 3× median: 3 of 99
 
-Średni udział w czasie przebiegu: budowanie (monkeyc) 44.4%, start symulatora 3.4%, testy (monkeydo) 51.1%, zatrzymanie symulatora 0.7%, poza próbami 0.4%.
-Na jedną próbę przypada średnio 4.66 s (łączny czas przebiegów podzielony przez 102 prób).
-W 10 minutach mieści się około 128 prób przy tym czasie próby.
-Czas przebiegu: najkrótszy 156.2 s, mediana 159.1 s, najdłuższy 159.9 s.
-Cel C1, pełny przebieg najwyżej 10 minut: spełniony.
-Obserwowane maksima etapów z 102 prób: budowanie 4.06 s, start symulatora 0.27 s, testy 2.70 s.
+Average share of run time: build (`monkeyc`) 44.4%, simulator startup 3.4%, tests (`monkeydo`) 51.1%, simulator shutdown 0.7%, outside attempts 0.4%.
+The average is 4.66 s per attempt (total run time divided by 102 attempts).
+At this attempt duration, about 128 attempts fit in 10 minutes.
+Run time: shortest 156.2 s, median 159.1 s, longest 159.9 s.
+C1 goal, full run within 10 minutes: met.
+Observed stage maxima across 102 attempts: build 4.06 s, simulator startup 0.27 s, tests 2.70 s.
 ```
 
-Trzy powtórzenia trwały 156–160 s, czyli około 2,7 minuty. Cel 10 minut jest spełniony z co najmniej 3,7-krotnym zapasem.
+The three repetitions took 156–160 s, about 2.7 minutes. The 10-minute goal is met with at least a 3.7× margin.
 
-**Serie sprawdzeniowe.** Godzinę wcześniej, między 14:08 a 14:31 UTC, wykonano pięć pełnych przebiegów tego samego projektu na kodzie gałęzi bazowej (ten sam przebieg przez toolchain, limity czasu miały jeszcze stare wartości domyślne), każdorazowo osobnym procesem `mutamonkey run`. Rozbicie na etapy policzono tym samym wzorem co `test/helpers/run-timing.ts`, ale skryptem jednorazowym, którego nie ma w repozytorium, więc te wiersze nie są do powtórzenia poleceniem. Maszyna była wtedy silniej obciążona innymi procesami.
+**Check runs.** An hour earlier, from 14:08 to 14:31 UTC, five full runs of the same project were made on the base-branch code (the same toolchain path, with the old default timeouts), each in a separate `mutamonkey run` process. Stage breakdowns used the same formula as `test/helpers/run-timing.ts`, but a one-off script not in the repository, so these rows cannot be reproduced with a command. The machine was under heavier load from other processes.
 
-| Przebieg | Godzina UTC | Obciążenie z minuty przed i po | Czas | Budowanie: maks. | Start symulatora: maks. | Testy: maks. | Zatrzymanie: maks. |
+| Run | Time (UTC) | Load from before and after the run | Duration | Build: max | Simulator startup: max | Tests: max | Shutdown: max |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 14:08 | 19,8 po przebiegu | 238,4 s | 22,2 s | 0,26 s | 10,1 s | 7,1 s |
-| 2 | 14:15 | 15,2 → 14,5 | 192,6 s | 16,8 s | 0,21 s | 5,8 s | 7,0 s |
-| 3 | 14:18 | 14,5 → 22,8 | 194,8 s | 20,1 s | 6,2 s | 11,6 s | 0,05 s |
-| 4 | 14:22 | 22,8 → 10,1 | 171,5 s | 14,7 s | 0,26 s | 2,6 s | 0,06 s |
-| 5, pierwszy przebieg wolnego testu | 14:28 | 5,4 → 7,9 | 170,2 s | 14,5 s | 0,22 s | 2,5 s | 0,04 s |
+| 1 | 14:08 | 19.8 after the run | 238.4 s | 22.2 s | 0.26 s | 10.1 s | 7.1 s |
+| 2 | 14:15 | 15.2 → 14.5 | 192.6 s | 16.8 s | 0.21 s | 5.8 s | 7.0 s |
+| 3 | 14:18 | 14.5 → 22.8 | 194.8 s | 20.1 s | 6.2 s | 11.6 s | 0.05 s |
+| 4 | 14:22 | 22.8 → 10.1 | 171.5 s | 14.7 s | 0.26 s | 2.6 s | 0.06 s |
+| 5, first run of the slow test | 14:28 | 5.4 → 7.9 | 170.2 s | 14.5 s | 0.22 s | 2.5 s | 0.04 s |
 
-### Co ogranicza czas
+### What limits run time
 
-1. **Liczba prób razy stały koszt próby.** Próby idą po kolei, bo każda dostaje świeżą sesję symulatora. W typowej próbie (mediana) kompilator trwa 1,96 s, start symulatora 0,16 s, klient testów 2,45 s, a zatrzymanie symulatora 0,03 s. Dwa starty JVM, kompilator i klient testów, to 95,5% czasu przebiegu. Pełny przebieg projektu walidacyjnego to 34 próby po około 4,66 s. Pierwsza próba (zimny start) nie odbiega od pozostałych: budowanie 2,18–2,53 s.
-3. **Obciążenie maszyny.** W pomiarze własnym, przy średnim obciążeniu 6–13, żadna próba budowania, startu symulatora ani testów nie przekroczyła trzech median swojego etapu. W czterech seriach sprawdzeniowych przy obciążeniu 10–25 w każdym przebiegu pojedyncze próby budowania trwały 15–22 s, a w jednym start symulatora trwał 6,2 s i klient testów 11,6 s. Najdłuższy przebieg serii (238,4 s) trwał o połowę dłużej niż mediana pomiaru (159,1 s), mimo że była to ta sama liczba prób. Pod obciążeniem czas przebiegu ogranicza maszyna, nie narzędzie. Pojedyncze powolne próby zdarzają się też przy mniejszym obciążeniu: w przebiegu 5, przy obciążeniu 5–8, jedno budowanie trwało 14,5 s.
-2. **Rozmiar zestawu testów nie ma znaczenia, dopóki testy są krótkie.** Klient testów wykonuje tu 12 testów w medianie 2,45 s. W badaniu B4 ten sam klient wykonywał 2 testy w 2,46–2,61 s. Czas klienta to więc głównie jego start i inicjalizacja programu, a nie liczba testów.
-4. **Sporadyczne powolne zamknięcie sesji symulatora.** Zatrzymanie symulatora to zwykle 0,03 s. W pomiarze 3 sesje z 99 zamykały się dłużej niż trzy mediany (do 0,13 s), a w seriach sprawdzeniowych dwie sesje zamykały się około 7 s.
+1. **Number of attempts times fixed attempt cost.** Attempts run sequentially because each gets a fresh simulator session. In a typical attempt (the median), compilation takes 1.96 s, simulator startup 0.16 s, the test client 2.45 s, and simulator shutdown 0.03 s. Two JVM startups (the compiler and test client) account for 95.5% of run time. A full validation project run has 34 attempts at about 4.66 s each. The first attempt (cold start) is similar to the rest: builds take 2.18–2.53 s.
+3. **Machine load.** In the main measurement, at an average load of 6–13, no build, simulator startup, or test attempt exceeded three times its stage median. In four check runs at a load of 10–25, individual builds took 15–22 s in every run; one simulator startup took 6.2 s and its test client took 11.6 s. The longest check run (238.4 s) took half again as long as the measurement median (159.1 s), despite having the same number of attempts. Under load, the machine limits run time, not the tool. A slow attempt can also occur at lower load: in run 5, at a load of 5–8, one build took 14.5 s.
+2. **Test-suite size has little effect while tests are short.** Here the test client runs 12 tests in a median of 2.45 s. In study B4, the same client ran 2 tests in 2.46–2.61 s. Client time is therefore mostly startup and program initialization, rather than the number of tests.
+4. **Occasional slow simulator shutdown.** Simulator shutdown usually takes 0.03 s. In the measurement, 3 of 99 sessions took more than three times the median to close (up to 0.13 s); in the check runs, two sessions took about 7 s.
 
-Przy 4,66 s na próbę w 10 minutach mieści się około 128 prób. Przy średnim czasie próby z najdłuższego przebiegu serii (7,0 s) jest to około 86 prób. Pomiar narzędzia mieści się więc w widełkach szacunku z B4 (80–100 przebiegów w 10 minut, liczone z małego fixture i innego instrumentu), a bez obciążenia wykracza poza ich górną granicę.
+At 4.66 s per attempt, about 128 attempts fit in 10 minutes. At the average attempt time of the longest check run (7.0 s), about 86 fit. The tool measurement is therefore within the B4 estimate (80–100 runs in 10 minutes, calculated from a small fixture and a different instrument), and exceeds its upper bound without load.
 
-## Domyślne limity czasu
+## Default timeouts
 
-Domyślne limity czasu to budowanie 90 s, start symulatora 30 s i testy 50 s.
+The default timeouts are 90 s for builds, 30 s for simulator startup, and 50 s for tests.
 
-Zasada: domyślny limit fazy to co najmniej cztery razy najdłuższa zaobserwowana próba tej fazy, zaokrąglona w górę do pełnych 10 s. Najdłuższą próbę bierzemy ze wszystkich obserwacji łącznie, pomiaru własnego i serii sprawdzeniowych (272 próby), bo maksimum zależy od obciążenia maszyny w czasie pomiaru, a limit ma chronić próbę także na obciążonej maszynie.
+Rule: a phase timeout is at least four times the longest observed attempt for that phase, rounded up to the next 10 seconds. We use the longest attempt across all observations, the main measurement and check runs (272 attempts), because the maximum depends on machine load during measurement and the timeout must protect attempts on a loaded machine too.
 
-| Faza | Mediana próby (pomiar) | Najdłuższa próba w pomiarze | Najdłuższa obserwacja łącznie | Limit | Limit ÷ najdłuższą obserwację | Limit ÷ mediana |
+| Phase | Attempt median (measurement) | Longest attempt in measurement | Longest observation overall | Timeout | Timeout ÷ longest observation | Timeout ÷ median |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| budowanie | 1,96 s | 4,06 s | 22,2 s | 90 s | 4,0× | 46× |
-| start symulatora | 0,16 s | 0,27 s | 6,2 s | 30 s | 4,8× | 188× |
-| testy | 2,45 s | 2,70 s | 11,6 s | 50 s | 4,3× | 20× |
+| build | 1.96 s | 4.06 s | 22.2 s | 90 s | 4.0× | 46× |
+| simulator startup | 0.16 s | 0.27 s | 6.2 s | 30 s | 4.8× | 188× |
+| tests | 2.45 s | 2.70 s | 11.6 s | 50 s | 4.3× | 20× |
 
-Dlaczego margines cztery:
+Why use a factor of four:
 
-- Najdłuższa obserwacja to maksimum z 272 prób, nie górna granica. Pod większym obciążeniem niż w czasie pomiaru próba może trwać dłużej.
-- Budowanie i testy trwają dłużej w większych projektach. Projekt walidacyjny jest mały, a w jego typowej próbie kompilator i klient testów to niemal sam koszt startu. Margines zostawia miejsce na projekty wielokrotnie większe.
-- Limit za krótki zafałszowuje wynik: deadline kompilacji daje `Inconclusive`, deadline startu symulatora `RuntimeError`, a deadline testów uruchamia ponowienie i kontrolny baseline, które kończą się `Inconclusive`, gdy ponowienie przechodzi. Limit za długi wydłuża tylko oczekiwanie na faktycznie zawieszony proces.
+- The longest observation is the maximum of 272 attempts, not an upper bound. An attempt can take longer under heavier load than during measurement.
+- Builds and tests take longer in larger projects. The validation project is small, and a typical attempt mostly measures compiler and test-client startup. The margin leaves room for much larger projects.
+- A timeout that is too short distorts results: a compiler deadline gives `Inconclusive`, a simulator startup deadline gives `RuntimeError`, and a test deadline triggers a retry and control baseline, ending in `Inconclusive` if the retry passes. A timeout that is too long only delays detection of a genuinely hung process.
 
-Start symulatora nie zależy od projektu, więc jego margines nad medianą jest najwięksi. To celowe: pojedynczy start pod obciążeniem trwał 6,2 s, a poprzedni domyślny limit z B3 (15 s) dawałby na to tylko 2,4-krotny zapas. Limity budowania i testów w B3 wynosiły po 90 s; limit testów jest teraz krótszy (50 s), bo wynika z pomiaru, a nie z limitu badania.
+Simulator startup does not depend on the project, so its margin over the median is the largest. This is intentional: one startup under load took 6.2 s, and the previous B3 default (15 s) would leave only a 2.4× margin. The B3 build and test timeouts were both 90 s; the test timeout is now shorter (50 s), based on measurement rather than the study limit.
 
-Projekt z długą kompilacją albo długim zestawem testów, jak również mocno obciążona maszyna, wymaga własnych wartości: sekcji `timeouts` w `mutamonkey.config.json` albo flag `--timeout-build`, `--timeout-start` i `--timeout-test`. Nowy pomiar daje `npm run measure:validation`, także dla własnego projektu przez `--project <katalog>`. `test/timeouts.test.ts` przypina wartości w zachowaniu `run`, w helpie i w tym dokumencie.
+A project with a long build or test suite, or a heavily loaded machine, may need custom values in the `timeouts` section of `mutamonkey.config.json` or with `--timeout-build`, `--timeout-start`, and `--timeout-test`. Run `npm run measure:validation` for a new measurement, including for a custom project with `--project <directory>`. `test/timeouts.test.ts` pins the values in `run` behavior, help output, and this document.
 
-## Granice
+## Limitations
 
-- Pomiary pochodzą z jednego komputera (Apple M1 Pro, 10 rdzeni, macOS 26.6.2), SDK 9.2.0, profilu `venu441mm` i Node v24.14.1. Na innym sprzęcie i przy innym SDK czasy mogą być inne.
-- Obciążenie maszyny nie było sterowane. Pomiar własny wykonano przy średnim obciążeniu 6–13, cztery serie sprawdzeniowe przy 10–25, a piątą przy 5–8; we wszystkich przypadkach to inne procesy użytkownika. Serii sprawdzeniowych nie da się powtórzyć poleceniem.
-- Najdłuższa zaobserwowana próba z 272 prób nie wyklucza dłuższych pojedynczych prób, zwłaszcza pod większym obciążeniem niż w czasie obserwacji.
-- Czasy faz liczone są z zegara procesu CLI i zegarów procesów SDK na jednej maszynie, z dokładnością do milisekund. Są miarą czasu trwania, nie zużycia procesora.
+- Measurements come from one computer (Apple M1 Pro, 10 cores, macOS 26.6.2), SDK 9.2.0, the `venu441mm` profile, and Node v24.14.1. Times may differ on other hardware or with another SDK.
+- Machine load was not controlled. The main measurement ran at an average load of 6–13, four check runs at 10–25, and the fifth at 5–8; in every case, other user processes caused the load. The check runs cannot be reproduced with a command.
+- The longest attempt observed across 272 attempts does not rule out longer individual attempts, especially under heavier load than during observation.
+- Phase times use the CLI process clock and SDK process clocks on one machine, with millisecond precision. They measure elapsed time, not CPU usage.

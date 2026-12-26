@@ -5,17 +5,17 @@ HANDOFF.md
 
 node_modules/
 dist/
-# Katalog przebiegów po uruchomieniu mutamonkey w projekcie bez --out (np. w examples/validation).
+# Local runs
 .mutamonkey/
 
-# Lokalne listy kontrolne agentów.
+# Local checklists
 .audit/
-# Raporty z pierwszego researchu: zostają lokalnie.
+# Local research reports
 docs/research/raport-*.md
-# Surowe wyniki eksperymentów wayfindera (w tym jednorazowe klucze prywatne).
+# Raw experiments and temporary keys
 docs/research/wayfinder/*/local/
 
-# Dowody skilla verify (.claude/skills/verify): zostają lokalnie.
+# Local verification artifacts
 .verify/
 
 # Local credentials

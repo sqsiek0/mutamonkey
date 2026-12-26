@@ -1,62 +1,62 @@
-# Podgląd identycznych programów
+# Preview identical programs
 
-`preview` pokazuje, które zmiany dają dokładnie ten sam plik PRG co oryginał lub wcześniejszy mutant. Każde takie dopasowanie to jedno potencjalnie zbędne uruchomienie całego zestawu testów. Sam podgląd uruchamia tylko kompilator. Zwykłe `run` nadal testuje każdy zbudowany mutant i liczy wynik po staremu.
+`preview` shows which changes produce exactly the same PRG file as the original or an earlier mutant. Each such match is one potentially unnecessary full test-suite run. The preview runs only the compiler. A regular `run` still tests every compiled mutant and calculates the result as before.
 
-Z katalogu głównego repozytorium po `npm ci && npm run build` (wymaga Node.js `>=24.14.1`) można sprawdzić [projekt walidacyjny](../examples/validation/README.md).
+From the repository root, after `npm ci && npm run build` (requires Node.js `>=24.14.1`), you can inspect the [validation project](../examples/validation/README.md).
 
 ```sh
 node dist/cli.js preview --project examples/validation --sdk "$SDK" --key "$KEY"
 ```
 
-`SDK` wskazuje katalog instalacji Connect IQ, a `KEY` plik klucza dewelopera. Działają te same ustawienia projektu, urządzenia, testów, wykluczeń, flag kompilatora, klucza i limitu czasu budowania co w `run`. Opcje `--scope` i `--limit` zawężają wybór. Porównanie obejmuje tylko wybrane mutanty w tym jednym wywołaniu.
+`SDK` points to the Connect IQ installation directory, and `KEY` to the developer key file. The same project, device, test, exclusion, compiler flag, key, and build timeout settings as in `run` apply. The `--scope` and `--limit` options narrow the selection. The comparison includes only the mutants selected in this one invocation.
 
-## Jak odczytać wynik
+## Reading the result
 
-W terminalu widać identyfikator, plik, pozycję i zmianę każdego dopasowanego lub odrzuconego mutanta. `identical PRG to baseline` oznacza zgodność z oryginałem. Jeśli po `to` występuje identyfikator, wskazuje pierwszy mutant z tym samym programem.
+The terminal shows the ID, file, location, and change for each matched or rejected mutant. `identical PRG to baseline` means it matches the original. If an ID follows `to`, it identifies the first mutant with the same program.
 
-- Trzy mutanty identyczne z oryginałem dają trzy potencjalne oszczędności.
-- Trzy mutanty identyczne ze sobą, ale różne od oryginału, dają dwie. Pierwszy program nadal wymaga testów.
-- Mutant odrzucony przez kompilator nie daje oszczędności. Nie ma programu do przetestowania.
+- Three mutants identical to the original mean three potential savings.
+- Three mutants identical to each other but different from the original mean two. The first program still needs testing.
+- A mutant rejected by the compiler does not save a run. There is no program to test.
 
-Licznik zakłada jedno uruchomienie zestawu na zbudowany mutant. Nie obejmuje powtórek po przekroczeniu czasu ani kosztu kompilacji. Identyczność plików dotyczy konkretnego środowiska budowania. Nie dowodzi równoważności źródeł ani powtarzalności testów.
+The count assumes one test-suite run per compiled mutant. It does not include retries after a timeout or compilation cost. File identity applies to the specific build environment. It does not prove source equivalence or test reproducibility.
 
-## Skąd pewność, że porównujemy właściwe pliki
+## How we know the right files are being compared
 
-SDK 9.2.0 zapisał w PRG pełne ścieżki źródeł i plików wygenerowanych przez kompilator. W eksperymencie na `venu441mm` sama zmiana nazwy katalogu z A na B wpłynęła na osiem bajtów ścieżek i 1022 bajty podpisów. Porównywanie plików z oddzielnych katalogów zwykłego `run` przeoczyłoby takie dopasowania.
+SDK 9.2.0 stored full paths to sources and compiler-generated files in the PRG. In an experiment on `venu441mm`, changing only the directory name from A to B affected eight bytes of paths and 1022 bytes of signatures. Comparing files from separate directories in a regular `run` would miss these matches.
 
-Podgląd zapisuje kopię wejścia i plan. Dla każdej kompilacji odtwarza źródła z tej kopii i zaczyna z pustym katalogiem wyjściowym. W obrębie jednej serii ścieżki są stałe. Najpierw buduje oryginał, następnie każdy wybrany mutant z jedną zmianą, na końcu ponownie oryginał. Dla N mutantów daje to N + 2 kompilacje.
+The preview saves an input copy and a plan. For each compilation, it restores sources from that copy and starts with an empty output directory. Paths remain fixed within one series. It first builds the original, then each selected mutant with one change, and finally the original again. For N mutants, this is N + 2 compilations.
 
-Porównanie uwzględnia wyłącznie świeżo zbudowane, niepuste pliki. Skrót SHA-256 pomaga znaleźć kandydatów. Każde dopasowanie wymaga porównania wszystkich bajtów, łącznie z podpisami. Podczas pracy potrzeba miejsca na jedną kopię każdego różnego PRG. Po zakończeniu znikają kopie robocze i programy.
+The comparison considers only freshly built, non-empty files. SHA-256 helps find candidates. Every match is checked by comparing all bytes, including signatures. During the run, space is needed for one copy of each distinct PRG. Working copies and programs are removed when the run finishes.
 
-## Pliki i błędy
+## Files and errors
 
-W katalogu pod `--out` pozostają `input/`, `plan.json` i dowody kompilacji w `compiles/<baseline|skrót ID|repeat>/`. Zawierają polecenie kompilatora, skrót zmienionego źródła, informacje o programie i logi. Ścieżki robocze w poleceniu dotyczą momentu kompilacji.
+The directory under `--out` retains `input/`, `plan.json`, and compilation evidence in `compiles/<baseline|ID-prefix|repeat>/`. These contain the compiler command, changed source hash, program information, and logs. Working paths in the command refer to the time of compilation.
 
-Po udanym porównaniu powstaje `preview.json`. Opcja `--json` wypisuje ten sam dokument. Wersja 1 zawiera `baselineSha256`, `potentialTestRunsSaved` i listę `comparisons`. Każdy wpis podaje pełne `id`, względny katalog `evidence`, `sha256` lub null dla odrzuconej kompilacji oraz `identicalTo` (baseline, pełne ID wcześniejszego mutanta albo null przy braku dopasowania). Po `id` można znaleźć zmianę w `plan.json`.
+After a successful comparison, `preview.json` is created. The `--json` option prints the same document. Version 1 contains `baselineSha256`, `potentialTestRunsSaved`, and a list of `comparisons`. Each entry gives the full `id`, relative `evidence` directory, `sha256` or null for a rejected compilation, and `identicalTo` (baseline, full ID of an earlier mutant, or null when there is no match). Find the change by `id` in `plan.json`.
 
-Kod 0 oznacza ukończone porównanie. Jeśli brakuje wiarygodnego wyniku kompilacji mutanta (kod 2), oryginału nie udało się zbudować lub jego kopie się różnią (kod 3), podgląd nie podaje szacunku. Przerwanie sygnałem podczas kompilacji daje kod 130.
+Exit code 0 means the comparison completed. If a reliable mutant compilation result is missing (code 2), the original could not be built, or its copies differ (code 3), the preview does not report an estimate. A signal interruption during compilation gives code 130.
 
-## Sprawdzenie na SDK 9.2.0
+## Check on SDK 9.2.0
 
-Dla projektu walidacyjnego z `-t -l 3 -O 0` na `venu441mm` powstały 32 różne programy mutantów, każdy inny od oryginału. Kompilator odrzucił zmianę w Caption.mc. Oszczędność wyniosła zero.
+For the validation project with `-t -l 3 -O 0` on `venu441mm`, 32 distinct mutant programs were produced, each different from the original. The compiler rejected the change in Caption.mc. The savings were zero.
 
-Osobny [test na kopii projektu](../test/sdk/preview.sdk.ts) przy `-O 3` sprawdza dwa przypadki. Zmiana `0 + 0` na `0 - 0` daje identyczny program, a `n - 1` na `n + 1` zmienia go. Podgląd wskazuje jedną potencjalną oszczędność. Sam ten test można uruchomić bez symulatora po zbudowaniu CLI.
+A separate [test on a project copy](../test/sdk/preview.sdk.ts) with `-O 3` checks two cases. Changing `0 + 0` to `0 - 0` produces an identical program, while changing `n - 1` to `n + 1` changes it. The preview reports one potential saving. This test alone can run without the simulator after building the CLI.
 
 ```sh
 node --test test/sdk/preview.sdk.ts
 ```
 
-## Opcjonalna mutacja sprawdzania dostępności API
+## Optional API availability mutation
 
-Flaga `--has-to-false` w `plan`, `preview` i `run` dodaje operator `HasToFalse` z grupy `garmin` do 21 domyślnych reguł. Każdy mutant zastępuje jedno całe wyrażenie `obiekt has :symbol` wartością `false`. W efekcie program pomija też obliczenie obiektu po lewej stronie. Na przykład `!(obj has :method)` staje się `!(false)`.
+The `--has-to-false` flag in `plan`, `preview`, and `run` adds the `HasToFalse` operator from the `garmin` group to the 21 default rules. Each mutant replaces one complete `object has :symbol` expression with `false`. As a result, the program also skips evaluating the object on the left. For example, `!(obj has :method)` becomes `!(false)`.
 
-Mutacja obejmuje nawiasy operandów i zachowuje nawiasy wokół całego warunku. Na przykład `!((obj) has (:method))` daje `!(false)`. Wyrażenie może zajmować kilka linii. Poza zakresem zmiany plik zachowuje oryginalne bajty, w tym BOM i końce linii CRLF.
+The mutation includes parentheses around operands and preserves parentheses around the whole condition. For example, `!((obj) has (:method))` becomes `!(false)`. The expression can span multiple lines. Outside the changed range, the file retains its original bytes, including the BOM and CRLF line endings.
 
-Jeśli `false` stykałoby się z sąsiednim słowem, plan uwzględnia w `replacement` spację po odpowiedniej stronie. Na przykład `return(obj) has (:method)and ok;` daje `return false and ok;`.
+If `false` would touch an adjacent word, the plan includes a space on the appropriate side in `replacement`. For example, `return(obj) has (:method)and ok;` becomes `return false and ok;`.
 
-W terminalu `preview`, postęp `run`, lista `Tests to add` i tekstowe adnotacje pokazują całe wyrażenie w jednym wierszu. Pole `original` w JSON zachowuje podział na linie.
+In the terminal, `preview`, `run` progress, the `Tests to add` list, and text annotations show the whole expression on one line. The `original` field in JSON preserves its line breaks.
 
-Na Macu z ustawionymi `SDK` i `KEY` uruchom w katalogu repozytorium po zbudowaniu CLI:
+On a Mac with `SDK` and `KEY` set, run this from the repository directory after building the CLI:
 
 ```sh
 project=$(mktemp -d)
@@ -66,4 +66,4 @@ node dist/cli.js preview --project "$project" --sdk "$SDK" --key "$KEY" \
   --scope source/Capabilities.mc --has-to-false --json
 ```
 
-Plan obejmuje dwie zamiany wyrażenia `has` i jedną zamianę `&&` na `||`. Sprawdź wynik kompilacji każdego mutanta w raporcie podglądu.
+The plan includes two replacements of a `has` expression and one replacement of `&&` with `||`. Check the compilation result of each mutant in the preview report.

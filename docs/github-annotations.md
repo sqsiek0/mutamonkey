@@ -1,16 +1,16 @@
-# Adnotacje o mutantach w GitHub Actions
+# Mutant annotations in GitHub Actions
 
-Wywołaj [workflow](../.github/workflows/mutant-annotations.yml) z procesu `pull_request`, który ma już raport dla commitu `github.event.pull_request.head.sha`. Workflow korzysta z [kontekstu job na GitHub.com](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context). GitHub Enterprise Server nie udostępnia wymaganych pól `job.workflow_repository` i `job.workflow_sha`. Workflow wymaga tylko `contents: read`. Używa Node.js i Gita. Nie uruchamia SDK, nie dodaje komentarzy i nie ustala progu wyniku.
+Call the [workflow](../.github/workflows/mutant-annotations.yml) from a `pull_request` workflow that already has a report for the commit at `github.event.pull_request.head.sha`. The workflow uses the [GitHub.com job context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context). GitHub Enterprise Server does not provide the required `job.workflow_repository` and `job.workflow_sha` fields. The workflow requires only `contents: read`. It uses Node.js and Git. It does not run the SDK, add comments, or set a score threshold.
 
-## Przekaż raport z tego samego przebiegu
+## Pass the report from the same run
 
-W zadaniu `mutations` pobierz kod z `ref: ${{ github.event.pull_request.head.sha }}`. Domyślny checkout PR może wskazywać próbny merge. W katalogu przebiegu zapisz SHA **w momencie tworzenia raportu**. Zachowaj ten plik razem z raportem, jeśli przenosisz go między maszynami.
+In the `mutations` job, check out code using `ref: ${{ github.event.pull_request.head.sha }}`. The default PR checkout may point to a test merge. Save the SHA **when the report is created** in the run directory. Keep this file with the report if you move it between machines.
 
 ```bash
 git rev-parse HEAD > "$RUN_DIR/head.sha"
 ```
 
-Po przygotowaniu raportu skopiuj zwykłe pliki do pustego katalogu i wyślij go jako artefakt. Użyj runnera z `rsync`. Opcja `--no-links` pomija dowiązania, także do korzenia projektu. Pliki docelowe leżą już pod ścieżkami z manifestu. Ustaw `RUN_DIR` w środowisku zadania na katalog konkretnego przebiegu. Artefakt zawiera kod projektu oraz zasoby. Udostępniaj go tylko tam, gdzie odbiorcy mogą je czytać.
+After preparing the report, copy regular files into an empty directory and upload it as an artifact. Use a runner with `rsync`. The `--no-links` option skips symlinks, including symlinks to the project root. Destination files are already at the paths in the manifest. Set `RUN_DIR` in the job environment to the specific run directory. The artifact contains project code and resources. Share it only where recipients are allowed to read those files.
 
 ```yaml
 - name: Stage mutation report
@@ -29,9 +29,9 @@ Po przygotowaniu raportu skopiuj zwykłe pliki do pustego katalogu i wyślij go 
     retention-days: 1
 ```
 
-Dodaj poniższe zadanie pod `jobs`. W innym repozytorium zastąp `<SHA>` pełnym SHA wersji mutamonkey z tym workflow. Dla prywatnego repozytorium mutamonkey zezwól w ustawieniach Actions na wywołanie workflow przez repozytorium projektu. Checkout narzędzia wymaga wtedy osobnego sekretu `MUTAMONKEY_READ_TOKEN` z prawem odczytu zawartości wyłącznie repozytorium mutamonkey. Używaj go tylko w zaufanych przebiegach. PR z forka bez dostępu do sekretu nie pobierze prywatnego narzędzia.
+Add the following job under `jobs`. In another repository, replace `<SHA>` with the full SHA of the mutamonkey version containing this workflow. For a private mutamonkey repository, allow the project repository to call the workflow in its Actions settings. The tool checkout then requires a separate `MUTAMONKEY_READ_TOKEN` secret with permission to read contents only from the mutamonkey repository. Use it only in trusted runs. A fork PR without access to the secret cannot check out the private tool.
 
-W samym mutamonkey użyj `uses: ./.github/workflows/mutant-annotations.yml` i pomiń `secrets`.
+In mutamonkey itself, use `uses: ./.github/workflows/mutant-annotations.yml` and omit `secrets`.
 
 ```yaml
 annotations:
@@ -45,25 +45,25 @@ annotations:
     project-prefix: apps/watch
 ```
 
-Pomiń `with`, jeśli projekt leży w korzeniu repozytorium. Dla podkatalogu podaj ścieżkę od korzenia z separatorem `/`, bez końcowego ukośnika i bez segmentów `.` lub `..`. Jeden przebieg obsługuje jeden raport. Zadanie wywołujące określa, jak powstaje raport. Repozytorium mutamonkey nie generuje go automatycznie dla każdego PR.
+Omit `with` if the project is at the repository root. For a subdirectory, provide its path from the root using `/` separators, with no trailing slash and no `.` or `..` segments. One run handles one report. The calling job determines how the report is produced. The mutamonkey repository does not automatically generate one for every PR.
 
-## Odczytaj wynik
+## Read the result
 
-Dla każdego mutanta w stanie `Survived` na dodanej linii GitHub pokazuje zmianę operatora i pierwsze 12 znaków ID. Pełne ID pozostaje w `report.json` i w wyniku `--format json`. GitHub może ograniczyć liczbę wyświetlanych adnotacji. Przykład z testu CLI dla linii 5 w pliku `source/GoalBoundary.mc` wygląda tak.
+For each mutant in state `Survived` on an added line, GitHub shows the operator change and the first 12 characters of the ID. The full ID remains in `report.json` and in the `--format json` output. GitHub may limit the number of annotations shown. This example from the CLI test is for line 5 in `source/GoalBoundary.mc`.
 
 ```text
 ::warning file=source/GoalBoundary.mc,line=5::Tests didn't detect >= → >%0AMutant: daf01e5fb970
 ```
 
-Jeśli wyrażenie zajmuje kilka linii, `annotate` dodaje adnotację, gdy diff dodaje pierwszą linię wyrażenia. Pole `lineText` zawiera tę linię. Narzędzie porównuje całe `change.before` z obrazem wejścia, także linie spoza fragmentu pokazanego w diffie.
+If an expression spans multiple lines, `annotate` adds an annotation when the diff adds the expression's first line. `lineText` contains that line. The tool compares the entire `change.before` with the input image, including lines outside the portion shown in the diff.
 
-Pełny wynik można odtworzyć lokalnie w repozytorium projektu po rozpakowaniu artefaktu do `report/`.
+You can recreate the full result locally in the project repository after extracting the artifact into `report/`.
 
 ```bash
 git diff --full-index "$BASE_SHA...$HEAD_SHA" -- > changes.diff
 mutamonkey annotate --report report/report.json --diff changes.diff --format github --project-prefix apps/watch
 ```
 
-Brak trafień daje komunikat `No surviving mutants on changed lines.` Brak artefaktu, niezgodność wersji, binarny diff źródła `.mc`, nierozstrzygnięty mutant na zmienionej linii lub błąd narzędzia daje informację o niedostępnym wyniku. Zadanie ma `continue-on-error: true`. Nie zmienia zasad dla zadania `mutations`.
+No matches produces the message `No surviving mutants on changed lines.` A missing artifact, version mismatch, binary diff of a `.mc` source file, unresolved mutant on a changed line, or tool error produces an unavailable-result notice. The job has `continue-on-error: true`. It does not change the rules for the `mutations` job.
 
-W razie błędu sprawdź log kroku `Annotate the pull request`. Workflow porównuje pliki wymienione w `files` i `buildSupport` manifestu z obiektami Git w commicie PR. Pliki generowane poza Gitem, zmiany końców linii i zasoby pobrane przez Git LFS mogą uniemożliwić potwierdzenie zgodności. Producent raportu odpowiada za kompletność obrazu i prawdziwość wyniku testów.
+If an error occurs, check the `Annotate the pull request` step log. The workflow compares the files listed in the manifest's `files` and `buildSupport` with Git objects in the PR commit. Generated files outside Git, line-ending changes, and resources fetched through Git LFS may prevent it from confirming consistency. The report producer is responsible for completeness of the input image and correctness of the test results.

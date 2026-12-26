@@ -1,53 +1,53 @@
-# Uruchom macierz urządzeń
+# Run the device matrix
 
-Z katalogu głównego repozytorium wykonaj `npm ci`. Użyj wersji Node.js wymaganej przez [package.json](../package.json). Polecenia macierzy budują CLI przed uruchomieniem.
+From the repository root, run `npm ci`. Use the Node.js version required by [package.json](../package.json). The matrix commands build the CLI before running it.
 
-## Sprawdź potok na atrapie
+## Check the pipeline with the stub
 
 ```sh
 npm run demo:device-matrix -- --devices fenix7,venu441mm
 ```
 
-Po zakończeniu zobaczysz dwa wiersze z wynikami.
+When it finishes, you will see two result rows.
 
 ```text
 fenix7: 1/2 (50.00%)
 venu441mm: 1/1 (100.00%)
 ```
 
-`Fixture replay (recorded toolchain)` oznacza, że zbudowane CLI wykonuje przebiegi na kopii fixture'a i odtwarza nagrania toolchainu. Wyniki są deterministyczne. Do powtórki wystarczą pliki z repozytorium. Oba profile pochodzą z atrapy SDK.
+`Fixture replay (recorded toolchain)` means the built CLI runs against a fixture copy and replays toolchain recordings. Results are deterministic. Repository files are all that is needed to reproduce them. Both profiles come from the SDK stub.
 
-## Uruchom na lokalnym Connect IQ SDK
+## Run with a local Connect IQ SDK
 
-- Zainstaluj Connect IQ SDK i profile wszystkich urządzeń z listy przez SDK Manager. Użyj maszyny z działającym kompilatorem, symulatorem i środowiskiem Java wymaganym przez SDK. Korzystaj z materiałów Garmin zgodnie z umową deweloperską. Przechowuj SDK, symulator, definicje urządzeń i czcionki w lokalnej instalacji. [Instrukcja Garmin](https://developer.garmin.com/connect-iq/connect-iq-basics/getting-started/) · [Connect IQ Developer Agreement](https://developer.garmin.com/connect-iq/sdk/)
-- Wskaż lokalny plik klucza deweloperskiego w formacie DER (PKCS#8). Trzymaj klucz poza projektem, repozytorium i katalogiem artefaktów. Polecenie przekazuje CLI ścieżkę do klucza.
-- Użyj projektu z natywnymi testami `(:test)` i manifestem obsługującym wszystkie wskazane profile. Próbę rozpocznij na małym projekcie. Czas przebiegów sumuje się, a obrazy wejścia, raporty i logi każdego urządzenia zajmują osobne miejsce na dysku.
+- Install the Connect IQ SDK and profiles for every listed device through SDK Manager. Use a machine with a working compiler, simulator, and the Java environment required by the SDK. Use Garmin materials in accordance with the developer agreement. Keep the SDK, simulator, device definitions, and fonts in the local installation. [Garmin guide](https://developer.garmin.com/connect-iq/connect-iq-basics/getting-started/) · [Connect IQ Developer Agreement](https://developer.garmin.com/connect-iq/sdk/)
+- Provide a local DER (PKCS#8) developer key file. Keep the key outside the project, repository, and artifact directory. The command passes the key path to the CLI.
+- Use a project with native `(:test)` tests and a manifest that supports all specified profiles. Start with a small project. Run times add up, and each device's input images, reports, and logs use separate disk space.
 
 ```sh
 npm run device-matrix -- --devices fenix7,venu441mm \
   --project "$PROJECT" --sdk "$SDK" --key "$KEY" --out "$MATRIX_OUT"
 ```
 
-`--devices` przyjmuje jedną listę unikalnych identyfikatorów oddzielonych przecinkami. Dozwolone znaki to małe litery ASCII, cyfry, `_` i `-`. Identyfikator zaczyna się literą lub cyfrą. Skrypt uruchamia po jednym `mutamonkey run` w podanej kolejności, z tym samym projektem i osobnym `--device`. W trybie lokalnym uruchamia toolchain SDK niezależnie od zmiennej środowiskowej używanej do odtwarzania nagrań.
+`--devices` takes one comma-separated list of unique identifiers. Allowed characters are lowercase ASCII letters, digits, `_`, and `-`. An identifier must start with a letter or digit. The script runs one `mutamonkey run` per device, in the given order, with the same project and a separate `--device`. Local mode runs the SDK toolchain regardless of the environment variable used for replaying recordings.
 
-## Odczytaj wynik i dowody
+## Read the results and evidence
 
-Skrypt wypisuje ścieżkę nowego katalogu `mutamonkey-device-matrix-*`. Użyj `--out`, by zmienić jego katalog nadrzędny. Domyślnie jest to katalog tymczasowy systemu. W trybie SDK wybierz miejsce poza całym katalogiem `--project`. Skrypt rozwiązuje dowiązania w obu ścieżkach, także gdy docelowy katalog jeszcze nie istnieje. Jeśli katalog wyjściowy pokrywa się z projektem albo leży wewnątrz niego, skrypt kończy się kodem `2` przed zapisem artefaktów. Dzięki temu następne urządzenie nie zobaczy kopii źródeł z poprzedniego przebiegu.
+The script prints the path to a new `mutamonkey-device-matrix-*` directory. Use `--out` to change its parent directory. By default, it is the system temporary directory. In SDK mode, choose a location outside the entire `--project` directory. The script resolves symlinks in both paths, even when the target directory does not yet exist. If the output directory overlaps the project or is inside it, the script exits with code `2` before writing artifacts. This prevents the next device from seeing source copies from the previous run.
 
-- `summary.txt` zawiera wiersz dla każdego urządzenia. Procent dotyczy wykrytych mutantów wśród ocenionych na tym urządzeniu.
-- `matrix.json` zapisuje tryb, wiersze z wynikami, kody wyjścia i sygnały procesów CLI oraz względną ścieżkę każdego znalezionego raportu.
-- `devices/<id>/stdout.log` i `stderr.log` zachowują wyjście procesu. `devices/<id>/runs/<run-id>/` zawiera jego raport i dowody. Każde wywołanie macierzy tworzy nowy katalog, więc ponowienie odczytuje raporty wyłącznie z bieżącego wywołania.
+- `summary.txt` contains one row per device. The percentage is detected mutants among those evaluated on that device.
+- `matrix.json` records the mode, result rows, CLI process exit codes and signals, and the relative path of each report found.
+- `devices/<id>/stdout.log` and `stderr.log` preserve process output. `devices/<id>/runs/<run-id>/` contains its report and evidence. Each matrix invocation creates a new directory, so reruns read reports only from the current invocation.
 
-Artefakty obejmują kopie źródeł i lokalne ścieżki zapisane w logach.
+Artifacts include source copies and local paths recorded in logs.
 
-| Wiersz | Znaczenie |
+| Row | Meaning |
 | --- | --- |
-| `detected/evaluated (%)` | Kompletna ocena z dodatnim mianownikiem. |
-| `N/A` | Kompletna ocena bez mutantów w mianowniku. |
-| `invalid run` | CLI unieważniło przebieg, na przykład po błędzie baseline'u. |
-| `incomplete report` | Raport opisuje część przebiegu lub zapisane pola nie zgadzają się z werdyktami. |
-| `missing report` | W katalogu urządzenia brakuje jednoznacznego, zwykłego pliku `report.json`. |
+| `detected/evaluated (%)` | Complete score with a positive denominator. |
+| `N/A` | Complete score with no mutants in the denominator. |
+| `invalid run` | The CLI invalidated the run, for example after a baseline error. |
+| `incomplete report` | The report describes part of a run or its stored fields disagree with the verdicts. |
+| `missing report` | There is no unambiguous regular `report.json` file in the device directory. |
 
-Macierz używa tego samego agregatora co `node scripts/device-scores.ts DEVICE=REPORT.json ...`. Agregator sprawdza wersję i urządzenie w raporcie oraz zgodność wyniku z werdyktami. Każdy wiersz zachowuje własny mianownik. Macierz nie wylicza średniej procentów. [Kontrakt report.json](report.md)
+The matrix uses the same aggregator as `node scripts/device-scores.ts DEVICE=REPORT.json ...`. The aggregator checks the report version and device and verifies that the result agrees with the verdicts. Each row keeps its own denominator. The matrix does not average percentages. [report.json contract](report.md)
 
-Kod macierzy to `0`, gdy każde CLI kończy się powodzeniem i każdy wiersz ma procent albo `N/A`. Kod `1` oznacza błąd wykonania lub nieużyteczny raport. Skrypt próbuje kolejnych urządzeń po błędzie pojedynczego CLI. Kod `2` oznacza błędne argumenty skryptu. Po `SIGINT` lub `SIGTERM` skrypt zatrzymuje bieżący przebieg, pomija kolejne urządzenia i zwraca `130`.
+The matrix exit code is `0` when every CLI succeeds and every row has a percentage or `N/A`. Code `1` means an execution error or an unusable report. The script continues to later devices after an individual CLI error. Code `2` means invalid script arguments. On `SIGINT` or `SIGTERM`, the script stops the current run, skips later devices, and returns `130`.

@@ -70,7 +70,7 @@ describe("default timeouts", () => {
 
   it("the documentation gives the same default limits", () => {
     const doc = readFileSync(join(REPO_ROOT, "docs", "validation.md"), "utf8");
-    const sentence = `Domyślne limity czasu to budowanie ${DEFAULTS_SECONDS.build} s, start symulatora ${DEFAULTS_SECONDS.start} s i testy ${DEFAULTS_SECONDS.test} s.`;
+    const sentence = `The default timeouts are ${DEFAULTS_SECONDS.build} s for builds, ${DEFAULTS_SECONDS.start} s for simulator startup, and ${DEFAULTS_SECONDS.test} s for tests.`;
 
     assert.ok(doc.includes(sentence), "docs/validation.md must state default limits matching this test, with the reasoning");
   });

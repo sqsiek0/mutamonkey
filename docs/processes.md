@@ -1,98 +1,105 @@
-# Zatrzymywanie procesów SDK
+# Stopping SDK processes
 
-Opis dotyczy procesów uruchamianych przez [startProcess](../src/toolchain/process.ts).
-Na macOS symulatorem uruchamianym przez Launch Services zarządza osobno
+This document covers processes started by [startProcess](../src/toolchain/process.ts).
+On macOS, the simulator started through Launch Services is managed separately by
 [hidden-simulator.ts](../src/toolchain/hidden-simulator.ts).
 
-## Kolejność zdarzeń
+## Event sequence
 
-1. Pierwsze `stop()` robi migawkę `ps` przed wysłaniem sygnałów. Zapisuje członków
-   grupy i ich potomków. Wysyła jeden SIGTERM do grupy. Osobny SIGTERM po PID dostają
-   tylko potomkowie spoza grupy.
-2. Jeśli przez 750 ms od wysłania SIGTERM nie nastąpiło `close`, granica ponownie
-   czyta `ps`. Wysyła SIGKILL do grupy oraz do procesów wskazanych przez
-   `killTargets`. Funkcja uwzględnia bieżące drzewo, żywe PID-y z wcześniejszej
-   migawki i ich potomków. Przy błędzie `ps` eskalacja używa numeru grupy
-   i zapisanych wcześniej PID-ów. [Wybór celów SIGKILL](../src/toolchain/tree.ts)
-3. Gdy lider już zakończył pracę i nastąpiła eskalacja, granica czeka do 1000 ms
-   na zamknięcie potoków. Ustawia `pipesSevered` tylko po odcięciu otwartego potoku.
-4. Przy `close` granica sprząta pozostałe procesy także po naturalnym wyjściu lidera.
-   Jeśli `close` nastąpi wcześniej, sprzątanie może wysłać SIGKILL przed upływem
-   750 ms. Końcowe sprzątanie robi do dziesięciu rund. Każda może zeskanować `ps`,
-   ponowić SIGKILL i zakończyć pętlę po zniknięciu wykrytych procesów. Gdy sprawdzenie
-   nie znajduje grupy i wcześniejsza migawka jest pusta, sprzątanie pomija `ps`.
-   Po zakończeniu `done` kolejne `stop()` pomija skan i sygnały.
+1. The first `stop()` takes a `ps` snapshot before sending signals. It records
+   group members and their descendants. It sends one SIGTERM to the group. A
+   separate SIGTERM by PID is sent only to descendants outside the group.
+2. If `close` has not occurred 750 ms after SIGTERM was sent, the process
+   boundary reads `ps` again. It sends SIGKILL to the group and to processes
+   selected by `killTargets`. The function considers the current tree, live
+   PIDs from the earlier snapshot, and their descendants. If `ps` fails,
+   escalation uses the group number and previously recorded PIDs.
+   [SIGKILL target selection](../src/toolchain/tree.ts)
+3. If the leader has already exited and escalation has occurred, the boundary
+   waits up to 1000 ms for the pipes to close. It sets `pipesSevered` only after
+   an open pipe has been severed.
+4. On `close`, the boundary cleans up remaining processes even after the leader
+   exits naturally. If `close` happens earlier, cleanup may send SIGKILL before
+   750 ms have elapsed. Final cleanup performs up to ten rounds. Each round can
+   scan `ps`, retry SIGKILL, and stop the loop once the detected processes have
+   disappeared. If the check finds no group and the earlier snapshot is empty,
+   cleanup skips `ps`. After `done`, later calls to `stop()` skip scans and
+   signals.
 
-Lider może zakończyć pracę przed zamknięciem potoków. Jeśli `stop()` nadejdzie po
-zdarzeniu `exit`, granica sprząta procesy i zachowuje `termination: "process-exit"`.
+The leader can exit before the pipes close. If `stop()` arrives after the
+`exit` event, the boundary cleans up processes and preserves
+`termination: "process-exit"`.
 
-Testy sprawdzają naturalne EOF
-i ponowne `stop()` po `done`. Testy granicy procesów sprawdzają też dokładnie jeden
-SIGTERM, eskalację do SIGKILL i odcięcie potoku trzymanego przez niewidocznego potomka.
+Tests cover natural EOF
+and calling `stop()` again after `done`. Process-boundary tests also check that
+exactly one SIGTERM is sent, escalation to SIGKILL occurs, and a pipe held open
+by an otherwise invisible descendant is severed.
 
-## Koszt końcowego sprzątania
+## Cost of final cleanup
 
-Uruchom `node scripts/measure-process-sweep.ts` z Node.js 24. Skrypt mierzy
-prawdziwy synchroniczny skan `ps` i wybór celów na migawce z jednym sztucznym
-procesem obecnym we wszystkich dziesięciu rundach. Wariant 50 ms korzysta z tych
-samych czasów i sprawdza próg przed rozpoczęciem kolejnej rundy. Skan i wybór
-celów są mierzone, a model pomija koszt sygnałów. Cztery powłoki uruchamiają
-krótkie procesy `sleep` po jednym na powłokę, maksymalnie 200 na powłokę.
-Skrypt zatrzymuje rotację po zakończeniu pomiaru i czeka na wszystkie powłoki.
-Osobny pomiar obejmuje prawdziwe zakończenie przez `runProcess`. W tej próbie
-lider kończy pracę od razu, a potomek wymagający sprzątania ma własny limit 1 s.
+Run `node scripts/measure-process-sweep.ts` with Node.js 24. The script measures
+a real synchronous `ps` scan and target selection using a snapshot with one
+synthetic process present in all ten rounds. The 50 ms variant uses the same
+timings and checks the threshold before starting another round. The scan and
+target selection are measured; the model omits signal costs. Four shells each
+run short `sleep` processes, up to 200 per shell. The script stops rotation when
+the measurement ends and waits for all shells. A separate measurement covers a
+real exit through `runProcess`. In that run, the leader exits immediately, and
+the descendant that needs cleanup has its own 1 s limit.
 
-Próbka z Linuksa 6.8 i Node.js 24.14.1 na VPS-ie z sześcioma CPU i obciążeniem
-8,12 w ostatniej minucie przed startem. Siedem prób na wariant, z naprzemienną
-kolejnością. Czasy w ms podano jako medianę i zakres. W próbach z rotacją skany
-widziały od 17 do 25 różnych PID-ów obciążenia na próbę i od 188 do 199 żywych
-procesów w tablicy. Wszystkie skany i próby zakończenia przeszły kontrole skryptu.
+Sampled on Linux 6.8 and Node.js 24.14.1 on a VPS with six CPUs and load 8.12
+in the last minute before the run. Seven runs per variant, with alternating
+order. Times in ms are median and range. In rotating runs, scans saw 17 to 25
+different load PIDs per run and 188 to 199 live processes in the table. All
+scans and exit attempts passed the script's checks.
 
-| Pomiar | Bez rotacji | Z rotacją |
+| Measurement | Without rotation | With rotation |
 | --- | ---: | ---: |
-| Jeden skan `ps` z parsowaniem | 46,72 (22,65–528,93) | 54,70 (21,70–415,06) |
-| Dziesięć skanów z wyborem celów | 531,79 (318,16–1758,11) | 752,01 (573,41–1078,10) |
-| Te same skany przy progu 50 ms | 97,10 (52,18–343,90) | 102,68 (73,79–275,54) |
+| One `ps` scan with parsing | 46.72 (22.65–528.93) | 54.70 (21.70–415.06) |
+| Ten scans with target selection | 531.79 (318.16–1758.11) | 752.01 (573.41–1078.10) |
+| Same scans at a 50 ms threshold | 97.10 (52.18–343.90) | 102.68 (73.79–275.54) |
 
-Przy rzeczywistym `runProcess` od startu do wyniku upłynęło 64,89 ms
-(16,35–147,67) dla pustej grupy i 206,88 ms (98,56–835,33) z potomkiem do usunięcia.
-Druga seria siedmiu prób z rotacją dała 713,52 ms (467,23–1083,97) za dziesięć
-rund. Próg 50 ms dał 96,26 ms (67,81–450,90) i znów pozwolił na jedną lub dwie
-rundy.
-Skany stanowiły większość czasu w modelu dziesięciu rund. Zakresy obu wariantów
-nachodzą na siebie, więc pomiar nie izoluje wpływu rotacji od obciążenia VPS-a.
-Dotyczy prostych procesów na Linuksie. Koszt w przebiegu SDK i na macOS pozostaje
-niezmierzony.
+With real `runProcess`, time from start to result was 64.89 ms
+(16.35–147.67) for an empty group and 206.88 ms (98.56–835.33) with a
+descendant to remove. A second series of seven rotating runs took 713.52 ms
+(467.23–1083.97) for ten rounds. The 50 ms threshold took 96.26 ms
+(67.81–450.90) and again allowed one or two rounds.
+Scans accounted for most of the time in the ten-round model. The ranges of both
+variants overlap, so the measurement does not isolate rotation from VPS load.
+These results apply to simple processes on Linux. Cost in SDK runs and on macOS
+has not been measured.
 
-Zachowujemy dziesięć rund. Próg 50 ms wycinał od ośmiu do
-dziewięciu rund, także bez rotacji. W próbach pod obciążeniem wybrany próg był
-bliski medianie pojedynczego skanu. Próg ogranicza liczbę ponowień, a synchroniczne
-`ps` może samodzielnie przekroczyć zadany czas. Wycięte rundy odbierają szansę
-na wykrycie potomka utworzonego w trakcie SIGKILL. Wrócimy do limitu czasu, jeśli
-koszt ujawni się w przebiegach SDK. Wtedy trzeba będzie zmierzyć również koszt
-pojedynczego skanu i skuteczność sprzątania po jego przerwaniu.
+We keep ten rounds. The 50 ms threshold cut eight or nine rounds, even without
+rotation. Under load, the chosen threshold was close to the median time of one
+scan. The threshold limits retries, and synchronous `ps` can itself exceed the
+specified time. Removed rounds reduce the chance of finding a descendant
+created during SIGKILL. We will revisit the time limit if the cost appears in
+SDK runs. That measurement should also include the cost of one scan and cleanup
+effectiveness when a scan is interrupted.
 
-## Granice identyfikacji procesów
+## Process identification limits
 
-W dwóch kontrolowanych próbach lider utworzył nowego potomka w osobnej sesji
-dopiero w obsłudze SIGTERM. Kiedy lider żył do eskalacji, drugi skan odnalazł
-potomka po PPID i SIGKILL go zakończył. Kiedy lider zakończył pracę przed
-eskalacją, potomek stracił powiązanie przed końcowym skanem. Po `done` wciąż
-odpowiedział na plik testowy i zakończył się sam. W tej próbie
-`leftoverKilled` miało wartość `false`. To odtwarza ograniczenie z założenia 13.
-[Testy granicy procesów](../test/toolchain-process.test.ts)
+In two controlled runs, the leader created a new descendant in a separate
+session only while handling SIGTERM. When the leader remained alive through
+escalation, the second scan found the descendant by PPID and SIGKILL ended it.
+When the leader exited before escalation, the descendant lost its relationship
+before the final scan. After `done`, it still responded to a test file and
+exited on its own. In that run, `leftoverKilled` was `false`. This reproduces
+the limitation from assumption 13.
+[Process-boundary tests](../test/toolchain-process.test.ts)
 
-Dla założenia 17 skrypt podstawia syntetyczną tablicę. Po zniknięciu pierwotnych
-procesów obcy proces z tym samym PGID trafia do drzewa grupy. Gdy grupa jest pusta,
-obcy proces z PID-em znanym z wcześniejszej migawki trafia na listę celów SIGKILL.
-Próba nie wysyła sygnałów dla tych danych. Sam numer identyfikuje proces lub
-grupę w chwili skanu albo sygnału 0. System może przydzielić ten numer ponownie
-przed następnym sygnałem. Ryzyko obejmuje `stop()` między `exit` a `close` oraz
-sprzątanie przy `close`. [Skrypt pomiarowy](../scripts/measure-process-sweep.ts)
+For assumption 17, the script supplies a synthetic process table. After the
+original processes disappear, a foreign process with the same PGID appears in
+the group tree. When the group is empty, a foreign process with a PID from an
+earlier snapshot appears among the SIGKILL targets. The run sends no signals
+for this data. A number identifies a process or group at the time of a scan or
+signal 0. The system can reassign that number before the next signal. The risk
+covers `stop()` between `exit` and `close`, and cleanup at `close`.
+[Measurement script](../scripts/measure-process-sweep.ts)
 
-Oba ograniczenia zostają otwarte. Dodatkowy skan zmniejszyłby
-okno na ucieczkę, a sprawdzenie sygnałem 0 pozostawiłoby okno ponownego użycia
-numeru. Do zamknięcia tych przypadków potrzeba mechanizmu, który utrzymuje
-tożsamość lub przynależność procesów między skanami. Wracamy do tematu przy
-pozostałych procesach SDK, zmianie zachowania SDK podczas zamykania albo
-sygnale dostarczonym poza przebieg.
+Both limitations remain open. An additional scan would narrow the window for a
+process to escape, while checking with signal 0 would still leave a window for
+the number to be reused. Closing these cases requires a mechanism that
+maintains process identity or group membership between scans. We will revisit
+the topic if SDK processes remain behind, SDK shutdown behavior changes, or a
+signal arrives outside the run.

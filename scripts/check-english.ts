@@ -13,10 +13,7 @@ const SCANNED_DIRS: readonly string[] = ["src", "scripts", "test"];
 // or input that deliberately exercises Unicode handling. An entry that matches nothing fails the check.
 export type Exception = { readonly file: string; readonly text: string };
 
-export const EXCEPTIONS: readonly Exception[] = [
-  // The sentence the timeouts test looks up in docs/validation.md, which stays in Polish.
-  { file: "test/timeouts.test.ts", text: "Domy\u015blne limity czasu to budowanie" },
-];
+export const EXCEPTIONS: readonly Exception[] = [];
 
 export type Finding = { readonly file: string; readonly line: number; readonly text: string };
 

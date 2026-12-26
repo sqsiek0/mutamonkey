@@ -1,9 +1,9 @@
 using Toybox.Lang;
 using Toybox.Test;
 
-// Po jednym teście na funkcję z source/Intervals.mc. Każdy test zwraca false po zamianie któregokolwiek
-// operatora w swojej funkcji: przypadek graniczny wykrywa zamianę na operator sąsiedni (>= na >),
-// a niegraniczny na przeciwny (>= na <).
+// Each test targets one function in Intervals.mc.
+// The boundary case catches a change such as >= to >.
+// A non-boundary case catches a change such as >= to <.
 (:test)
 function test_remaining(logger as Test.Logger) as Lang.Boolean {
     return Intervals.remaining(60, 45) == 15;

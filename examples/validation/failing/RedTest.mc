@@ -1,9 +1,9 @@
 using Toybox.Lang;
 using Toybox.Test;
 
-// Przypadek 5 zestawu kontrolnego C1: ten test zawsze zwraca false, więc przebieg bez mutacji nie przechodzi
-// i badanie mutantów się zatrzymuje. Katalog failing nie wchodzi do monkey.jungle; test dopisuje go do sourcePath
-// w kopii projektu (patrz docs/validation.md).
+// This deliberately failing test stops the study at the baseline.
+// The default Jungle file excludes this directory. The control case adds it
+// to the source path in a project copy. See docs/validation.md.
 (:test)
 function always_fails(logger as Test.Logger) as Lang.Boolean {
     return false;

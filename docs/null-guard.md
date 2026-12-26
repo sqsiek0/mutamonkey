@@ -1,32 +1,32 @@
-# Pomijanie sprawdzeń `null`
+# Removing `null` guards
 
-Włącz flagę `--remove-null-guards` w `plan`, `preview` lub `run`, aby dodać operator `NullGuardRemoval` z grupy `garmin`. Możesz połączyć tę flagę z `--has-to-false`.
+Enable `--remove-null-guards` with `plan`, `preview`, or `run` to add the `NullGuardRemoval` operator from the `garmin` group. You can combine this flag with `--has-to-false`.
 
-Każdy mutant zastępuje jedno porównanie w warunku `if` lub `else if`. Porównanie ma dokładnie jeden operand będący literałem `null`. Operator przyjmuje wynik, jaki porównanie dałoby dla wartości różnej od `null`, niezależnie od kolejności operandów.
+Each mutant replaces one comparison in an `if` or `else if` condition. The comparison must have exactly one operand that is the `null` literal. The operator uses the result that the comparison would produce for a non-`null` value, regardless of operand order.
 
-| Warunek | Warunek po mutacji |
+| Condition | Mutated condition |
 | --- | --- |
 | `if (value == null)` | `if (false)` |
 | `if (!(null == (value)))` | `if (!(false))` |
 | `if (value != null && ready())` | `if (true && ready())` |
 | `if (ready() or null != value)` | `if (ready() or true)` |
 
-Operator szuka porównań w warunku oraz pod `!`, `&&`, `||`, `and` i `or`. Zastępuje całe porównanie wraz z nawiasami operandów, więc pomija też obliczenie sprawdzanej wartości. Pozostałe części wyrażenia zachowują kolejność i reguły krótkiego spięcia. Na przykład w `true && ready()` wywołanie `ready()` może zajść także wtedy, gdy sprawdzana wartość była `null`.
+The operator searches comparisons in the condition and beneath `!`, `&&`, `||`, `and`, and `or`. It replaces the entire comparison, including parentheses around operands, so it also skips evaluating the checked value. The rest of the expression keeps its order and short-circuit rules. For example, in `true && ready()`, `ready()` may run even when the checked value was `null`.
 
-Operator pomija porównania w argumentach wywołań wewnątrz warunku, w pętlach, w operatorze trójargumentowym i poza warunkami `if`. Pomija też porównania zawierające komentarz oraz deklaracje wyłączone z mutacji, w tym `(:test)`.
+The operator skips comparisons in call arguments inside conditions, in loops, in ternary operators, and outside `if` conditions. It also skips comparisons containing comments and declarations excluded from mutation, including `(:test)`.
 
-## Sprawdzenie na Connect IQ SDK
+## Verify with the Connect IQ SDK
 
-Te polecenia wymagają macOS z aktywnym Connect IQ SDK i profilem `venu441mm`.
+These commands require macOS with an active Connect IQ SDK and the `venu441mm` profile.
 
 ```sh
 npm run build
 node --test test/sdk/null-guard.sdk.ts
 ```
 
-Test dodaje [GuardResult.mc](../test/fixtures/null-guard/GuardResult.mc) i jego test natywny do kopii projektu `catalogue-covered`. Dla mutanta `value == null` → `false` oczekuje świeżego PRG, potwierdzonego wysłania programu do symulatora i stanu `Killed` po wyniku `FAIL` testu `distinguishesNull`. Status `SKIP` oznacza brak wymaganego środowiska.
+The test adds [GuardResult.mc](../test/fixtures/null-guard/GuardResult.mc) and its native test to a copy of the `catalogue-covered` project. For the `value == null` → `false` mutant, it expects a fresh PRG, confirmed program delivery to the simulator, and a `Killed` state after the `distinguishesNull` test returns `FAIL`. `SKIP` means the required environment is unavailable.
 
-Poniższe polecenia zapisują dowody kompilacji z kopii projektu. Ustaw `SDK` na ścieżkę instalacji SDK, a `KEY` na ścieżkę klucza deweloperskiego DER.
+The following commands save compilation evidence from a project copy. Set `SDK` to the SDK installation path and `KEY` to the DER developer key path.
 
 ```sh
 project=$(mktemp -d)
@@ -37,4 +37,4 @@ node dist/cli.js preview --project "$project" --sdk "$SDK" --key "$KEY" \
   --scope source/GuardResult.mc --remove-null-guards --json
 ```
 
-`plan.json` w katalogu podanym przez `preview` zawiera zamianę domyślną `==` → `!=` i zamianę opcjonalną `value == null` → `false`. Wynik `sha256: null` oznacza odrzucenie mutanta przez kompilator. Pole `evidence` wskazuje katalog z `compile.json` i logami kompilacji. Jeśli zmiana sprawdzenia `null` naruszy reguły zawężania typów w projekcie, `run` zapisze odrzuconego mutanta jako `CompileError`. Testy uruchamiają się dopiero po uzyskaniu świeżego PRG.
+`plan.json` in the directory reported by `preview` contains the default `==` → `!=` replacement and the optional `value == null` → `false` replacement. A `sha256: null` result means the compiler rejected the mutant. The `evidence` field points to the directory containing `compile.json` and compilation logs. If removing a `null` check violates the project's type narrowing rules, `run` records the rejected mutant as `CompileError`. Tests run only after a fresh PRG is produced.

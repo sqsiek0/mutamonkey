@@ -1,25 +1,85 @@
 # Mutamonkey
 
-Mutamonkey checks whether your Monkey C tests catch changes in a Garmin Connect IQ app. It changes one expression at a time and runs the tests. A surviving mutant shows a change that the tests missed.
+[![CI](https://github.com/sqsiek0/mutamonkey/actions/workflows/ci.yml/badge.svg)](https://github.com/sqsiek0/mutamonkey/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-247254)](LICENSE)
+[![Node.js 24.14.1 or later](https://img.shields.io/badge/node-%3E%3D24.14.1-365d88)](package.json)
 
-## Try the example
+Mutamonkey checks whether your Monkey C tests catch changes in a Garmin Connect IQ app. It changes one expression at a time in a copy of your project, runs the test suite, and points you to changes that went undetected.
 
-Use Node.js 24.14.1 or later. Run these commands from the repository root to inspect the mutation plan with the bundled SDK stub.
+## Which test is missing?
+
+Suppose a workout interval ends when the elapsed time reaches its duration. A test at 61 seconds passes in both versions of this 60-second interval.
+
+```diff
+- return elapsed >= duration;
++ return elapsed > duration;
+```
+
+At exactly 60 seconds the answers differ. This test catches the change.
+
+```monkeyc
+(:test)
+function test_isDone(logger as Test.Logger) as Lang.Boolean {
+    return Intervals.isDone(60, 60) && !Intervals.isDone(60, 59);
+}
+```
+
+See the [implementation](examples/validation/source/Intervals.mc) and [tests](examples/validation/tests/IntervalsTest.mc). A change that passes every test is a *surviving mutant*. Check whether it changes behavior you care about before adding a test.
+
+## Try it without installing Garmin tools
+
+Use Node.js 24.14.1 or later. Run these commands in a terminal.
 
 ```sh
-npm ci
+git clone https://github.com/sqsiek0/mutamonkey.git
+cd mutamonkey
+npm ci --ignore-scripts
 npm run build
 node dist/cli.js plan --project examples/validation --sdk test/fixtures/sdk-stub/ConnectIQ/Sdks/stub-sdk
 ```
 
-For a full run, install the Connect IQ SDK and the device profile listed in the [example](examples/validation/README.md). Set `SDK` to the SDK directory and `KEY` to the path of your developer key. Keep the key outside the repository.
+Look for `Mutants: 33 unique`. The bundled SDK stub supplies device definitions for planning. It cannot compile an app or run the simulator.
+
+## Run a mutation study
+
+Use a trusted project with passing native Connect IQ tests. The [example](examples/validation/README.md) uses the **venu441mm** device. Install its profile and the Connect IQ SDK. The [validation guide](docs/validation.md) describes the macOS setup tested with SDK 9.2.0. Linux CI uses a stub. A passing CI check does not verify simulator support on Linux or Windows.
+
+Set `SDK` to your SDK installation directory and `KEY` to your DER developer key outside the repository. Run from the repository root.
 
 ```sh
 node dist/cli.js run --project examples/validation --sdk "$SDK" --key "$KEY"
 ```
 
-See the [report guide](docs/report.md) for how Mutamonkey counts surviving mutants and handles incomplete runs.
+For your own project, replace the example path and pass `--device` with your installed profile, or use [the example configuration](examples/validation/mutamonkey.config.json). Start with `--limit 5` for a partial run. Each selected mutant can require a fresh build and simulator session. Use `node dist/cli.js run --help` for all options.
 
-## Development
+## Read the results
 
-Run `npm run check` for type checks and tests with a simulated toolchain. See the [validation guide](docs/validation.md) for tests with the Garmin SDK. The detailed guides are in Polish.
+The following screenshots show the same small test fixture using recorded SDK output. Its five selected mutants illustrate several outcomes. The 33-mutant example above has a different score.
+
+![CLI summary showing one surviving comparison in GoalBoundary.mc and a score of 75 percent](docs/images/terminal.png)
+
+Open `report.html` in the printed run directory. Use `report.json` for automation. Treat the run directory as private because it includes project files.
+
+![HTML report with outcome counts and the surviving change](docs/images/report.png)
+
+The score counts killed mutants and confirmed timeouts as detected. The denominator also includes survivors. A mutant that fails to compile does not enter the score. Check the assessment status before comparing scores. See [reports and exit codes](docs/report.md) and [how the compiler source list is verified](docs/source-check.md).
+
+## Mutation operators
+
+| Group | Changes |
+| --- | --- |
+| Comparisons | Move a boundary or negate a comparison, including equality |
+| Arithmetic | Swap addition and subtraction, swap multiplication and division, or replace remainder with multiplication |
+| Logic | Swap AND and OR in symbolic and keyword forms |
+| Booleans | Swap true and false |
+| Optional Garmin checks | Use `--has-to-false` for symbol checks or [`--remove-null-guards`](docs/null-guard.md) to assume a non-null value |
+
+See the [catalogue](src/mutation/catalogue.ts) for the exact replacements. Use [preview](docs/preview.md) to compare compiled programs or [device matrix](docs/device-matrix.md) to compare targets.
+
+## GitHub Actions
+
+[CI](.github/workflows/ci.yml) runs `npm run check` on pull requests and pushes to main when the repository is public. Private copies use manual dispatch. The check needs no signing key.
+
+To annotate surviving mutants in your own project, generate a report for the exact PR revision in a trusted environment. Follow the [artifact and reusable workflow instructions](docs/github-annotations.md). Never expose a developer key to untrusted pull request code.
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Glossary](GLOSSARY.md) · [Architecture](docs/architecture.md) · [MIT license](LICENSE)

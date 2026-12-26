@@ -1,52 +1,285 @@
-# Architektura i zachowanie narzędzia
+# Tool architecture and behavior
 
-Szczegóły dla osób i agentów zmieniających dany moduł. Podstawowe zasady i komendy są w [AGENTS.md](../AGENTS.md).
+Details for people and agents changing a given module. Core rules and commands
+are in [AGENTS.md](../AGENTS.md).
 
-## Plan i odczyt projektu
+## Planning and reading the project
 
-`plan` odczytuje Jungle, planuje mutanty z katalogu `initial-1` i zapisuje obraz wejścia oraz `plan.json` w katalogu przebiegu. Nie uruchamia kompilatora ani symulatora. Czyta definicje urządzeń z `<ConnectIQ>/Devices`, listę języków z `bin/projectInfo.xml` oraz wersję SDK z `bin/version.txt`. Wersja wchodzi do `configIdentity`. Testy CLI używają `stubSdk(t)`.
+`plan` reads Jungle, plans mutants from the `initial-1` catalogue, and writes
+the input image and `plan.json` to the run directory. It does not start the
+compiler or simulator. It reads device definitions from
+`<ConnectIQ>/Devices`, the language list from `bin/projectInfo.xml`, and the SDK
+version from `bin/version.txt`. The version is included in `configIdentity`.
+CLI tests use `stubSdk(t)`.
 
-## Wybór aktywnych plików
+## Active-file selection
 
-`src/jungle-reader.ts` prywatnie ładuje parser i resolver kwalifikatorów z przypiętego `@markw65/monkeyc-optimizer` 1.2.7. Wykorzystuje reguły dziedziczenia oraz domyślne kwalifikatory urządzeń. Samodzielny prototyp rozwijał listy, ale pomijał wpisy odziedziczone przez urządzenie. Prywatna kopia rozwija każdą alternatywę złożonej wartości osobno. Adapter otrzymuje wartości wybranego urządzenia przed filtrowaniem ścieżek przez bibliotekę.
+`src/jungle-reader.ts` privately loads the parser and qualifier resolver from
+the pinned `@markw65/monkeyc-optimizer` 1.2.7. It uses inheritance rules and
+default device qualifiers. The standalone prototype expanded lists but missed
+entries inherited by a device. The private copy expands each alternative in a
+compound value separately. The adapter receives the selected device's values
+before the library filters paths.
 
-Parser podaje wiersz Jungle przy niedozwolonym kształcie wzorca, komentarzu po wartości przed kolejnym przypisaniem i właściwości `sourceExcludes`. Komentarz po wartości w ostatnim przypisaniu jest dozwolony. `excludeAnnotations` zawiera efektywne wartości z Jungle. Kompilator nie stosuje adnotacji z `<build><exclude>` w zasobach.
+For a disallowed pattern shape, a comment after a value before the next
+assignment, or the `sourceExcludes` property, the parser reports the Jungle
+line. A comment after the value in the final assignment is allowed.
+`excludeAnnotations` contains the effective values from Jungle. The compiler
+does not apply annotations from `<build><exclude>` in resources.
 
-`src/jungle-adapter.ts` wybiera aktywne pliki zgodnie z regułami SDK. `*przyrostek` obejmuje jeden katalog, a `**przyrostek` także podkatalogi. Dopasowanie przyrostka uwzględnia wielkość liter. Ukryte pliki i katalogi biorą udział w dopasowaniu. Katalog pasujący do wzorca i kończący się na `.mc` jest przeglądany w całości. Wzorzec zasobów obejmuje całą zawartość dopasowanego katalogu. Wpis katalogu bez wzorca obejmuje także podkatalogi. W czasie przeglądu kompilator podąża za dowiązaniami o nazwach kończących się na `.mc`. Wiszące dowiązania nic nie dodają. Ścieżka katalogu wzorca przez zwykły plik, pętla przeglądu i nieczytelny katalog kończą plan kodem 4.
+`src/jungle-adapter.ts` selects active files according to SDK rules.
+`*suffix` matches one directory, while `**suffix` also matches subdirectories.
+Suffix matching is case-sensitive. Hidden files and directories participate in
+matching. A directory that matches a pattern and ends in `.mc` is traversed
+fully. A resource pattern includes all contents of the matched directory. A
+directory entry without a pattern includes subdirectories too. During
+traversal, the compiler follows symlinks whose names end in `.mc`. Dangling
+symlinks add nothing. A pattern directory path that passes through a regular
+file, a traversal loop, or an unreadable directory ends planning with exit code
+4.
 
-Ścieżki źródeł, zasobów i manifestu są rozwiązywane segmentami. `..` po dowiązaniu przechodzi do rodzica jego celu. Mutanty używają rzeczywistych ścieżek, więc `tests.sources`, `tests.helpers`, `--scope` i `exclude` dopasowują położenie pliku. Plan kończy się kodem 4, gdy aktywna ścieżka wychodzi z projektu i wraca do niego albo wskazuje bezwzględną ścieżkę w projekcie. Rekurencyjny przegląd nadkatalogu projektu kończy się kodem 4 przed odczytem jego zawartości. Kod 4 obejmuje też dowiązanie o nazwie `.mc` znalezione w przeglądanym katalogu osiągniętym przez inne dowiązanie. SDK może użyć nazwy dowiązania w tej konfiguracji.
+Source, resource, and manifest paths are resolved segment by segment. After a
+symlink, `..` moves to the parent of its target. Mutants use real paths, so
+`tests.sources`, `tests.helpers`, `--scope`, and `exclude` match the file's
+location. Planning ends with exit code 4 if an active path leaves the project
+and returns, or names an absolute path inside the project. Recursively
+traversing a parent of the project ends with exit code 4 before reading its
+contents. Exit code 4 also covers a symlink named `.mc` found in a traversed
+directory reached through another symlink. The SDK may use the symlink's name
+in this configuration.
 
-Obraz wejścia i katalog próby umieszczają pliki pod rzeczywistymi ścieżkami w projekcie i odtwarzają potrzebne dowiązania jako względne. Pole `directories` w `input/manifest.json` zapisuje katalogi, których nie utworzy samo kopiowanie plików i dowiązań. Obejmuje puste cele dowiązań potrzebne do przejścia przez `..`. Obrazy bez tego pola nadal działają. Zasoby za dowiązaniem poza projekt trafiają do kopii pod nazwami użytymi w Jungle, także przez zagnieżdżone dowiązania. Plan kończy się kodem 4, gdy wpis w Jungle używa `..` po przejściu przez zewnętrzne dowiązanie. Rodzic skopiowanego katalogu może wskazywać inne miejsce. Sam cel dowiązania może zawierać `..`, bo obraz kopiuje treść z rozwiązanego celu.
+The input image and attempt directory place files at their real paths in the
+project and recreate required symlinks as relative links. The `directories`
+field in `input/manifest.json` records directories that copying files and
+symlinks alone would not create. This includes empty symlink targets needed to
+resolve `..`. Images without this field still work. Resources behind a symlink
+outside the project are copied under the names used in Jungle, including
+through nested symlinks. Planning ends with exit code 4 when a Jungle entry
+uses `..` after passing through an external symlink. The parent of a copied
+directory may point elsewhere. A symlink target itself may contain `..`
+because the image copies content from the resolved target.
 
-Podczas przeglądu zasobów adapter podąża za dowiązaniami do katalogów w projekcie. Odtwarza dowiązanie, jeśli znalazł za nim plik pasujący do wpisu `resourcePath`. Przykładowo obraz odtwarza `resources/images -> ../alt`, dzięki czemu `drawables.xml` może odczytać `images/icon.png`. Jeśli podczas przeglądu adapter napotka dowiązanie katalogowe prowadzące poza projekt albo do przodka, odmawia odtworzenia obrazu z kodem 4 i podaje wiersz Jungle. Dotyczy to także dowiązań odkrytych wewnątrz zewnętrznego katalogu zasobów. Dla każdej wartości `resourcePath` adapter zapamiętuje wynik przeglądu wspólnego katalogu dla danej ścieżki kopii i wzorca. Pomija metadane `.git`, więc ich zmiana nie wpływa na `identity.input`.
+While traversing resources, the adapter follows symlinks to directories inside
+the project. It recreates a symlink if it found a file behind it that matches
+a `resourcePath` entry. For example, the image recreates
+`resources/images -> ../alt`, allowing `drawables.xml` to read
+`images/icon.png`. If traversal encounters a directory symlink that leads
+outside the project or to an ancestor, the adapter refuses to recreate the
+image with exit code 4 and reports the Jungle line. This also applies to
+symlinks discovered inside an external resource directory. For each
+`resourcePath` value, the adapter remembers the shared-directory traversal
+result for the given copy path and pattern. It skips `.git` metadata, so
+changes there do not affect `identity.input`.
 
-Test kompilatora wymaga SDK z urządzeniem `venu441mm` na macOS. Porównuje listę debug projektu z planem i z udanym buildem obrazu. Dla ścieżek niemożliwych do odtworzenia wymaga udanego buildu projektu i kodu 4 z planu. Polecenie nie uruchamia symulatora.
+The compiler test requires an SDK with device `venu441mm` on macOS. It compares
+the project's debug list with the plan and with a successful build of the
+image. For paths that cannot be recreated, it requires a successful project
+build and exit code 4 from planning. The command does not start the simulator.
 
 ```sh
 npm run build
 JAVA_TOOL_OPTIONS=-Djava.awt.headless=true MUTAMONKEY_REQUIRE_SDK=1 node --test --test-name-pattern='#101 Jungle resolver and input replay' test/sdk/sources.sdk.ts
 ```
 
-## Potok planera
+## Planner pipeline
 
-Potok planera (`buildPlan` w `src/plan.ts`) to jawne kroki z C5: aktywne źródła, generacja i deduplikacja (`planMutants`), wyłączanie deklaracji `(:test)` i deklaracji z adnotacją z `excludeAnnotations` (bo build je pomija), wyciszenia `exclude` i ręczna równoważność `equivalent` (`silence`), limit `--limit` (`applyLimit`, oba w `src/mutation/selection.ts`). Każdy mutant w `plan.json` ma `disposition`: `Pending`, `Ignored` z powodem albo `NotRun(limit)`. Nieaktualny wpis idzie do `warnings` (stderr i `plan.json`) i nic nie wycisza. `identity.input` i `identity.config` z `plan --json` to wartości do wpisu `equivalent`; tożsamość konfiguracji (`src/study-identity.ts`) obejmuje tylko urządzenie i flagi kompilacji. `run` używa tego samego planu: próbuje wyłącznie `Pending`, a `Ignored` i `NotRun(limit)` dostają `verdict.json` bez katalogu prób.
+The planner pipeline (`buildPlan` in `src/plan.ts`) has explicit C5 steps:
+active sources; generation and deduplication (`planMutants`); suppression of
+`(:test)` declarations and declarations annotated in `excludeAnnotations`
+(because the build skips them); `exclude` suppressions and manual
+equivalence via `equivalent` (`silence`); and the `--limit` cap (`applyLimit`,
+both in `src/mutation/selection.ts`). Each mutant in `plan.json` has a
+`disposition`: `Pending`, `Ignored` with a reason, or `NotRun(limit)`. A stale
+entry is added to `warnings` (stderr and `plan.json`) and suppresses nothing.
+`identity.input` and `identity.config` from `plan --json` are values for an
+`equivalent` entry; configuration identity (`src/study-identity.ts`) includes
+only the device and compilation flags. `run` uses the same plan: it attempts
+only `Pending`, while `Ignored` and `NotRun(limit)` get a `verdict.json`
+without an attempt directory.
 
-## Kontrola listy plików przed baseline
+## Source-file list check before baseline
 
-Przed baseline `run` porównuje aktywne pliki planu z kompilatorem (`src/run/source-check.ts`, opis w `docs/source-check.md`): kompiluje projekt użytkownika w miejscu (nie obraz wejścia) z dziennikiem debug przez `listSources` granicy toolchainu, czyta „Project Source Files” z `config.txt` w archiwum dziennika (`src/toolchain/zip.ts`) i porównuje ścieżki rzeczywiste względem rzeczywistego korzenia (`ProjectRead.root`) ze wszystkimi plikami planu, każdej roli (osobno, do `inOutputDirectory`, idą tylko nieobjęte planem kopie z `input/` i `workspace/` prób w katalogach przebiegów bezpośrednio pod `realpath(--out)`, rozpoznanych po zwykłym pliku znacznika `.mutamonkey-run` zapisywanym przez `createRunDir` przed kopią wejścia, `RUN_DIR_MARKER`, o ile dany katalog nie zawiera samego korzenia badanego projektu; inny plik pod `--out`, w tym kopia ze starszej wersji bez znacznika i każdy plik jawnie obecny w planie, jest porównywany). Liczy się tylko lista kompilacji zakończonej samodzielnie z kodem wyjścia (`termination: "process-exit"`, `signal: null`, `exitCode !== null`), niezależnie od kodu wyjścia. Różnica kończy przebieg kodem 4 przed baseline z nazwami plików (gdy `missingFromPlan` zawiera plik pod `realpath(--out)`, komunikat przypomina też o kopiach ze starszego przebiegu pod `--out`), brak listy (kompilator bez flag dziennika, brak archiwum, nieczytelne archiwum, limit czasu, zabicie sygnałem) daje ostrzeżenie i przebieg idzie dalej. Sygnał odebrany w trakcie kontroli wygrywa z jej wynikiem: kod 130, mutanty `Pending`. Czytnik ZIP sprawdza rozmiar i CRC-32 z katalogu centralnego. Dowody: `source-check.json` i katalog `source-check/` w katalogu przebiegu; PRG kontroli powstaje w katalogu tymczasowym. Atrapa ma osobną kolejkę `listSources` (pole `sources` nagrania, w testach przez `synthetic`); pusta kolejka to kompilator bez flag dziennika, a zaślepki `monkeyc` w `run-interrupt-processes.test.ts` odrzucają te flagi kodem 101, żeby przerwanie trafiało w kompilację baseline.
+Before the baseline, `run` compares the plan's active files with the compiler
+(`src/run/source-check.ts`, described in [source-check.md](source-check.md)).
+It compiles the user's project in place (not the input image) with a debug log
+through the toolchain boundary's `listSources`, reads “Project Source Files”
+from `config.txt` in the log archive (`src/toolchain/zip.ts`), and compares
+real paths relative to the real root (`ProjectRead.root`) with every file in
+the plan, across all roles. The `inOutputDirectory` field contains only
+unplanned copies from `input/` and attempt `workspace/` directories in run
+directories directly under `realpath(--out)`. Such directories are identified
+by the regular `.mutamonkey-run` marker (`RUN_DIR_MARKER`) written by
+`createRunDir` before the input copy, and are excluded if one contains the root
+of the project being checked. Every other file under `--out`, including copies
+from older versions without the marker, and every file explicitly in the plan
+is compared. Only a list from a compilation that exited on its own with an
+exit code is used (`termination: "process-exit"`, `signal: null`,
+`exitCode !== null`), regardless of the exit code. A difference ends the run
+with exit code 4 before baseline and names the files. If `missingFromPlan`
+contains a file under `realpath(--out)`, the message also reminds the user
+about copies from older runs under `--out`. A missing list (compiler without
+log flags, missing archive, unreadable archive, timeout, or signal termination)
+produces a warning and the run continues. A signal received during the check
+takes precedence: exit code 130, mutants `Pending`. The ZIP reader checks size
+and CRC-32 from the central directory. Evidence is in `source-check.json` and
+the `source-check/` directory in the run directory; the check PRG is created in
+a temporary directory. The fake has a separate `listSources` queue (the
+recording's `sources` field, supplied through `synthetic` in tests); an empty
+queue represents a compiler without the log flags. Stubs for `monkeyc` in
+`run-interrupt-processes.test.ts` reject these flags with code 101 so the
+interruption reaches baseline compilation.
 
-## Wykonanie prób i atrapa toolchainu
+## Attempt execution and fake toolchain
 
-`run` wykonuje baseline i mutanty przez granicę toolchainu SDK (`src/toolchain/`). Testy `run` podmieniają ją na fałszywy toolchain przez `fakeRun(t, args, { cwd, program })` z `test/helpers/fake-run.ts`: `program` to kolejki nagrań z `test/fixtures/toolchain/recordings/`, a kolejne próby (baseline, próby mutantów, ponowienia, kontrolne baseline'y) zjadają wpisy w kolejności wykonania. Nagrania bez źródła w badaniach (np. deadline kompilacji) test podaje w `synthetic`; powstają tylko w katalogu testu, nigdy w `test/fixtures/toolchain/recordings/`. Nagranie `startSimulator` z `listening: true` i zakończeniem innym niż `owner-stop` to symulator, który nasłuchiwał, a potem zakończył się sam w trakcie testów; bez pola `listening` nasłuchuje tylko nagranie `owner-stop`. `fakeRunGated` zatrzymuje CLI na odczycie jednego nagrania (FIFO), żeby test mógł zmienić stan trwającego przebiegu, np. zasiać katalogi prób. Na macOS symulator startuje ukryty przez Launch Services (`open -W -j -g -n -a`, `hiddenSimulatorArgv` w `src/toolchain/commands.ts`, `src/toolchain/hidden-simulator.ts`): okno się nie pokazuje i focus zostaje, gdzie był. Aplikacja nie jest procesem potomnym, więc `hidden-simulator.ts` znajduje ją po `TMPDIR` sesji (`ps -E`), zatrzymuje sygnałem do jej PID, a jej wyjście trafia do `simulator.*.log` przez `--stdout`/`--stderr`; kod wyjścia i sygnał są nieznane (`null`), więc `describeEnd` pisze `exit status unknown`, a klasyfikacja zależy tylko od `termination`. Atrapa SDK nie ma `Info.plist`, więc `createToolchain` uruchamia ją bezpośrednio (`SimulatorLaunch` `direct`), tak jak na innych systemach. Każda sesja symulatora ma własny port (`allocateSimulatorPort`, przekazany symulatorowi przez `SHELL_SERVER_PORT`) i własny katalog `simulator-tmp/` jako `TMPDIR`, `HOME` (blokada jednej instancji `Sim-<user>`) i `CFFIXED_USER_HOME` (`simulator.ini`; urządzenia i czcionki są dowiązane ze wspólnego katalogu Connect IQ), więc nie koliduje z innym symulatorem na maszynie ani nie zmienia jego ustawień. Sesja startuje z domyślnymi ustawieniami symulatora, bez `simulator.ini` użytkownika; dowiązania znikają z `simulator-tmp/` po zakończeniu symulatora (`releaseSimulatorHome`). Gdy na porcie sesji nasłuchuje inny proces niż sam symulator (sprawdzane przez `lsof`), start kończy się `port-busy`, a `shell` bez `--transport_args=` kończy się błędem zamiast pytać domyślny port 1234. `coexistence.sdk.ts` prowadzi przebieg obok obcego symulatora na porcie 1234 i sprawdza, że nic do niego nie trafiło. Klient testów SDK szuka symulatora na portach 1234–1238 przez `shell`, więc `monkeydo` z SDK działa przez dowiązanie w katalogu kopii programu, obok skryptu `shell`, który kieruje każde wywołanie na port sesji (`testClientFiles` w `src/toolchain/commands.ts`). Wywołanie `shell push` skrypt uruchamia bez `exec`, przepuszcza wyjście i kod wyjścia bez zmian i dopisuje je do `tests.push.log` próby jednym zapisem (wpis składa obok, w `shell.push.rec`), więc skrypt ubity w trakcie nie zostawia nagłówka bez wyjścia; `readPushLog` (`src/run/push.ts`) daje z niego `push` w `tests.json`, a nieudane wysłanie programu (bez `File pushed successfully`) to `RuntimeError` po jednej próbie. Próba czyta ten log co 250 ms i po nieudanym wysłaniu programu zatrzymuje od razu sam klient testów: własnym `AbortController`, połączonym z sygnałem przebiegu przez `AbortSignal.any`, więc symulator dalej zatrzymuje właściciel (`owner-stop`), a `tests.json` ma `termination: "aborted"`. Liczy się tylko domknięty wpis (`readSettledPushLog`): wpis programu, po którym stoi następny nagłówek, bo odczyt pliku w trakcie dopisywania nie musi zobaczyć całego zapisu, a kod 0 bez `File pushed successfully` wyglądałby na nieudane wysłanie. Nieudane wysłanie programu rozstrzyga próbę bez względu na to, co zatrzymało klienta, więc sygnał odebrany po nim jej nie przerywa (`endedByStop`): mutant zostaje `RuntimeError`, a baseline daje przebieg nieważny (kod 3) z sygnałem w `run.json`. Atrapa pisze ten log tylko z nagrania z polem `push`. `npm run test:sdk` uruchamia wolne testy z `test/sdk/*.sdk.ts` na lokalnym SDK, z prawdziwym symulatorem i `monkeydo`. Nie wchodzą do `npm test` i są pomijane, gdy SDK brak. `shell push` z SDK 9.2.0 nie otwiera PRG o długiej ścieżce bezwzględnej, a mimo to kończy się kodem 0, i klient testów czeka na aplikację, która nie startuje, więc próba uruchamia testy na kopii programu w krótkim katalogu tymczasowym (usuwanej po próbie, więc `argv` w `tests.json` wskazuje już nieistniejącą kopię), a `long-path.sdk.ts` prowadzi projekt położony głęboko przez `run`. Nagranie może mieć pole `holdMs`: odtworzenie czeka tyle ms albo do `AbortSignal` przebiegu (po zapisie logów), więc test uruchamiany jako proces w tle (`startFakeRun`) ma okno na wysłanie SIGINT lub SIGTERM. Nagrania `aborted` z `holdMs` tworzy test w `synthetic`, nigdy fixture. `catalogue.sdk.ts` prowadzi fixture `catalogue-covered` (po jednym pokrytym miejscu na każdy oryginał katalogu) przez `run`: każda z 21 zamian daje jednego mutanta `Killed`, mutanty funkcji bez testów to `Survived`, a `+` → `-` na napisach to `CompileError`. `sources.sdk.ts` porównuje listę aktywnych plików z kompilatorem dla kilku konfiguracji Jungle projektu testowego `source-selection`: z listą „Project Source Files” z dziennika debug `monkeyc` (`--debug-log-output`) i z sondą, która psuje składnię każdego pliku `.mc` (`test/helpers/sdk-sources.ts`).
+`run` executes the baseline and mutants through the SDK toolchain boundary
+(`src/toolchain/`). `run` tests replace it with a fake toolchain using
+`fakeRun(t, args, { cwd, program })` from `test/helpers/fake-run.ts`: `program`
+is a queue of recordings from `test/fixtures/toolchain/recordings/`, and
+successive attempts (baseline, mutant attempts, retries, and control baselines)
+consume entries in execution order. Tests provide recordings with no source in
+the studies (for example, a compilation deadline) through `synthetic`; they
+are created only in the test directory, never in
+`test/fixtures/toolchain/recordings/`. A `startSimulator` recording with
+`listening: true` and an end state other than `owner-stop` represents a
+simulator that listened and then ended by itself during tests; without the
+`listening` field, only `owner-stop` listens. `fakeRunGated` pauses the CLI
+while reading one recording (FIFO) so a test can change an active run's state,
+for example by seeding attempt directories.
 
-## Projekt walidacyjny
+On macOS, Launch Services starts the simulator hidden (`open -W -j -g -n -a`,
+`hiddenSimulatorArgv` in `src/toolchain/commands.ts`,
+`src/toolchain/hidden-simulator.ts`): no window appears, and focus stays where
+it was. The application is not a child process, so `hidden-simulator.ts` finds
+it by the session's `TMPDIR` (`ps -E`), stops it by signaling its PID, and
+routes its output to `simulator.*.log` through `--stdout`/`--stderr`. Its exit
+code and signal are unknown (`null`), so `describeEnd` writes `exit status
+unknown`, and classification depends only on `termination`. The fake SDK has no
+`Info.plist`, so `createToolchain` starts it directly (`SimulatorLaunch`
+`direct`), as on other systems.
 
-Projekt walidacyjny `examples/validation` (opis w jego `README.md`) to mała aplikacja Connect IQ z natywnymi testami `(:test)` i przypiętym zestawem 33 mutantów: `source/Intervals.mc` jest pokryty testami (Killed), `source/History.mc` celowo nie (Survived), a `source/Caption.mc` ma sklejanie napisów, którego mutant nie przechodzi kontroli typów (CompileError). `failing/RedTest.mc` służy wyłącznie do nieprzechodzącego baseline i nie wchodzi do `monkey.jungle`. Testy kopiują projekt przez `exampleDir(t, "validation")`. `test/sdk/validation.sdk.ts` sprawdza na prawdziwym SDK pięć przypadków kontrolnych C1: pełny przebieg z kompletną oceną i kodem 0 (limit czasu testu jest celem 10 minut z C1), awarię wykonania jednej próby (test ubija SIGKILL symulator sesji ostatniego mutanta, rozpoznany po jej `TMPDIR`, gdy ruszy klient testów; `RuntimeError`, kod 2) i nieprzechodzący baseline (katalog `failing` dopisany do `sourcePath` w kopii projektu; kod 3, bez prób mutantów). Liczby mutantów w każdej funkcji są przypięte w tabelach `COVERED` i `UNCOVERED` tego testu, więc zmiana projektu, która dodaje albo usuwa miejsce mutacji, wymaga ich aktualizacji. `npm run measure:validation` (`scripts/measure-validation.ts`) mierzy czas pełnego przebiegu w kilku powtórzeniach i rozbija go na etapy prób z dowodów w katalogach przebiegów (`test/helpers/run-timing.ts`). Wynik pomiaru i wyprowadzenie domyślnych limitów czasu (`src/timeouts.ts`) są w `docs/validation.md`; `test/timeouts.test.ts` przypina te limity w `run`, w helpie i w dokumentacji.
+Each simulator session has its own port (`allocateSimulatorPort`, passed to
+the simulator through `SHELL_SERVER_PORT`) and its own `simulator-tmp/`
+directory used as `TMPDIR`, `HOME` (lock for one `Sim-<user>` instance), and
+`CFFIXED_USER_HOME` (`simulator.ini`; devices and fonts are symlinked from the
+shared Connect IQ directory). This avoids conflicts with another simulator on
+the machine and does not change its settings. The session starts with default
+simulator settings, without the user's `simulator.ini`; symlinks are removed
+from `simulator-tmp/` when the simulator exits (`releaseSimulatorHome`). If a
+process other than the simulator listens on the session port (checked with
+`lsof`), startup ends with `port-busy`, and `shell` without
+`--transport_args=` fails instead of contacting the default port 1234.
+`coexistence.sdk.ts` runs alongside a foreign simulator on port 1234 and checks
+that nothing reached it.
 
-## Model wyników
+The SDK test client searches for a simulator on ports 1234–1238 through
+`shell`, so SDK `monkeydo` works through a symlink in the copied program's
+directory, alongside a `shell` script that directs every invocation to the
+session port (`testClientFiles` in `src/toolchain/commands.ts`). The script
+runs `shell push` without `exec`, passes through output and exit code unchanged,
+and appends them to the attempt's `tests.push.log` in one write (it assembles
+the entry alongside in `shell.push.rec`). This ensures a script killed in the
+middle does not leave a header without output. `readPushLog`
+(`src/run/push.ts`) exposes this as `push` in `tests.json`; an unsuccessful
+program push (without `File pushed successfully`) is `RuntimeError` after one
+attempt. The attempt reads this log every 250 ms and immediately stops only
+the test client after an unsuccessful push: with its own `AbortController`,
+combined with the run signal through `AbortSignal.any`. The simulator is then
+still stopped by its owner (`owner-stop`), and `tests.json` has
+`termination: "aborted"`.
 
-Model wyników C2 leży w jednym miejscu, `src/run/results.ts`: tabela `STATE_ROLES` przypisuje każdemu z dziewięciu stanów udział w score i wpływ na kompletność, `assess` liczy z końcowych stanów wszystkich zaplanowanych mutantów liczniki, kompletność i score, a `exitCodeOf` daje kod wyjścia. Orkiestrator nie liczy stanów sam: zbiera jeden stan na mutanta (dyspozycja planera, werdykt procedury albo `Pending`) i woła `assess`. Powód zakończenia to wariant `Termination` (`finished`, `invalid`, `interrupted`), nie warunek w `study()`: przerwanie sygnałem daje ocenę częściową z mutantami `Pending` i kod 130 niezależnie od progu (`Assessment.interrupted`). Po przebiegu z kodem 0–3 każdy zaplanowany mutant ma dokładnie jeden `verdict.json` w kształcie `VerdictRecord`; po kodzie 5 mutanty bez rozstrzygnięcia mogą go nie mieć.
+Only a settled entry counts (`readSettledPushLog`): a program entry followed
+by the next header, because a file read during an append may not see the full
+write, and exit code 0 without `File pushed successfully` would look like a
+failed push. A failed push decides the attempt regardless of what stopped the
+client, so a signal received afterward does not interrupt it (`endedByStop`):
+the mutant remains `RuntimeError`, while the baseline makes the run invalid
+(exit code 3) with the signal in `run.json`. The fake writes this log only from
+a recording with a `push` field.
 
-## Raporty
+`npm run test:sdk` runs the slow tests in `test/sdk/*.sdk.ts` against the local
+SDK, real simulator, and `monkeydo`. They are not included in `npm test` and
+are skipped when the SDK is unavailable. `shell push` in SDK 9.2.0 does not
+open a PRG with a long absolute path, yet exits with code 0. The test client
+then waits for an application that never starts, so attempts run tests on a
+copy of the program in a short temporary directory (removed after the attempt,
+so `argv` in `tests.json` points to a copy that no longer exists).
+`long-path.sdk.ts` runs a deeply located project through `run`.
 
-Raporty (`src/report/`) powstają z jednego modelu `RunReport`, który `readRunReport` buduje wyłącznie z katalogu przebiegu (`run.json`, `plan.json`, `input/`, `mutants/*`, `baseline/`, `control-baseline/`): bez SDK, projektu i konfiguracji. Terminal (`render-terminal.ts`), `report.json` (`reportSchemaVersion`) i `report.html` (`render-html.ts`, jeden plik bez zależności sieciowych) renderują ten model, a `run` i `report` wołają tę samą ścieżkę, więc `report --run` odtwarza `report.json` bajt w bajt. Model nie zawiera niczego z wywołania (ścieżek bezwzględnych, czasu generacji). Zapis raportów w `run` jest w jednej pętli z końcowym zapisem `run.json` (`saveFinalAndReport`): sygnał odebrany w trakcie zapisu trafia do `run.json` i wymusza ponowny zapis raportu. Postęp i podsumowanie w terminalu przechodzą przez `Screen` (`src/run/screen.ts`), który uwzględnia `--report`, `--quiet`, `--no-color`, `FORCE_COLOR` i `NO_COLOR`. Po próbie znikają `workspace/` i `build/` (bez `--keep-workspaces`), a skróty zostają w `compile.json` i `program.json`. Testy raportów używają gotowych przebiegów z `test/helpers/study-runs.ts` i sprawdzają HTML po sparsowaniu (`test/helpers/html.ts`, parse5), nie po wyglądzie. Pola `report.json`, na których może polegać konsument (zmiana, stan, `detectedBy`, `failedTests`, `transcript`, odnośniki do dowodów), opisuje `docs/report.md`; przypina je `test/report-contract.test.ts`, bez sprawdzania treści `reason`.
+A recording can have a `holdMs` field: replay waits for that many ms or until
+the run's `AbortSignal` (after writing logs), giving a test running as a
+background process (`startFakeRun`) time to send SIGINT or SIGTERM. Tests
+create `aborted` recordings with `holdMs` through `synthetic`, never as
+fixtures. `catalogue.sdk.ts` runs the `catalogue-covered` fixture (one covered
+site per original in the catalogue) through `run`: each of 21 replacements
+produces one `Killed` mutant, mutants in functions without tests are
+`Survived`, and replacing `+` with `-` on strings is `CompileError`.
+`sources.sdk.ts` compares the active-file list with the compiler across several
+Jungle configurations in the test project's `source-selection` fixture: with
+the “Project Source Files” list from the `monkeyc` debug log
+(`--debug-log-output`) and with a probe that breaks the syntax in each `.mc`
+file (`test/helpers/sdk-sources.ts`).
+
+## Validation project
+
+The validation project, `examples/validation` (described in its `README.md`),
+is a small Connect IQ app with native `(:test)` tests and a pinned set of 33
+mutants: `source/Intervals.mc` is covered by tests (`Killed`),
+`source/History.mc` intentionally is not (`Survived`), and
+`source/Caption.mc` has string concatenation whose mutant fails type checking
+(`CompileError`). `failing/RedTest.mc` exists only for a failing baseline and
+is not in `monkey.jungle`. Tests copy the project through
+`exampleDir(t, "validation")`.
+
+`test/sdk/validation.sdk.ts` checks five C1 control cases against the real
+SDK: a complete run with a complete assessment and exit code 0 (the test
+runtime target is 10 minutes from C1); one attempt failing at runtime (the
+test kills the last mutant's session simulator with SIGKILL, identified by its
+`TMPDIR`, when the test client starts; `RuntimeError`, exit code 2); and a
+failing baseline (the `failing` directory is added to `sourcePath` in the
+project copy; exit code 3, with no mutant attempts). Mutant counts in each
+function are pinned in that test's `COVERED` and `UNCOVERED` tables. A project
+change that adds or removes a mutation site therefore requires updating them.
+`npm run measure:validation` (`scripts/measure-validation.ts`) measures full
+run time over several repetitions and breaks it into attempt stages using
+evidence in run directories (`test/helpers/run-timing.ts`). Measurement
+results and the derivation of default timeouts (`src/timeouts.ts`) are in
+`docs/validation.md`; `test/timeouts.test.ts` pins these timeouts in `run`,
+help, and documentation.
+
+## Result model
+
+The C2 result model lives in one place, `src/run/results.ts`:
+`STATE_ROLES` maps each of the nine states to its contribution to score and its
+effect on completeness, `assess` calculates counts, completeness, and score
+from the final states of all planned mutants, and `exitCodeOf` provides the
+exit code. The orchestrator does not calculate states itself: it collects one
+state per mutant (planner disposition, procedure verdict, or `Pending`) and
+calls `assess`. The termination reason is a `Termination` variant (`finished`,
+`invalid`, `interrupted`), not a condition in `study()`: interruption by a
+signal gives a partial assessment with mutants `Pending` and exit code 130,
+regardless of the threshold (`Assessment.interrupted`). After a run with exit
+code 0–3, every planned mutant has exactly one `verdict.json` shaped as
+`VerdictRecord`; after code 5, unresolved mutants may not have one.
+
+## Reports
+
+Reports (`src/report/`) come from one `RunReport` model, which `readRunReport`
+builds only from the run directory (`run.json`, `plan.json`, `input/`,
+`mutants/*`, `baseline/`, `control-baseline/`): no SDK, project, or
+configuration is required. The terminal (`render-terminal.ts`), `report.json`
+(`reportSchemaVersion`), and `report.html` (`render-html.ts`, a single file
+with no network dependencies) render this model. `run` and `report` use the
+same path, so `report --run` reproduces `report.json` byte for byte. The model
+contains nothing from the invocation (absolute paths or generation time).
+Writing reports in `run` happens in one loop with the final `run.json` write
+(`saveFinalAndReport`): a signal received during writing is recorded in
+`run.json` and forces the report to be written again. Terminal progress and
+summary go through `Screen` (`src/run/screen.ts`), which accounts for
+`--report`, `--quiet`, `--no-color`, `FORCE_COLOR`, and `NO_COLOR`. After an
+attempt, `workspace/` and `build/` are removed (unless `--keep-workspaces`),
+while summaries remain in `compile.json` and `program.json`. Report tests use
+prepared runs from `test/helpers/study-runs.ts` and check HTML after parsing
+(`test/helpers/html.ts`, parse5), not by appearance. Fields in `report.json`
+that consumers may rely on (change, state, `detectedBy`, `failedTests`,
+`transcript`, and evidence links) are described in `docs/report.md` and pinned
+by `test/report-contract.test.ts`, which does not check the content of `reason`.

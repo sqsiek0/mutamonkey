@@ -1,52 +1,127 @@
-# Kontrola listy plików przed baseline
+# Source file list check before baseline
 
-`plan` rozwija wpisy Jungle dla wybranego urządzenia [według reguł wyboru aktywnych plików](architecture.md#wybór-aktywnych-plików). Przed baseline `run` porównuje listę planu z listą kompilatora SDK. Kontrola wykrywa także rozbieżności, których reguły planera jeszcze nie uwzględniają. Pominięcie pliku oznaczałoby, że przebieg nie utworzy w nim mutantów, choć ocena wyglądałaby na kompletną.
+`plan` expands Jungle entries for the selected device [using the active-file
+selection rules](architecture.md#active-file-selection). Before the baseline,
+`run` compares the plan's list with the SDK compiler's list. The check also
+catches discrepancies not yet covered by the planner's rules. If a file is
+omitted, the run would create no mutants for it even though the assessment
+could appear complete.
 
-## Co robi `run`
+## What `run` does
 
-Po zapisaniu planu, przed baseline, `run` kompiluje projekt użytkownika (etap `source check`). Kompiluje projekt, a nie obraz wejścia, bo obraz powstaje z planu i powtórzyłby jego pominięcie. Kompilacja ma te same flagi co próby (urządzenie, klucz, `-t`, `-l`, `-O`) i limit `--timeout-build`, a dodatkowo `--debug-log-level 1 --debug-log-output <archiwum>`. Archiwum dziennika ma plik `config.txt` z sekcją „Project Source Files”: kanoniczne ścieżki bezwzględne plików, które kompilator przyjął dla urządzenia i flag. Narzędzie zamienia każdą na ścieżkę rzeczywistą względem rzeczywistego korzenia projektu, tak jak zapisuje ścieżki planu, i porównuje ją ze wszystkimi aktywnymi plikami planu, niezależnie od roli (pliki do mutacji, testy, helpery, pliki poza `--scope` i wykluczone). Plik spoza projektu zostaje w komunikacie pod ścieżką bezwzględną. Do porównania nie wchodzą tylko pliki w katalogach przebiegów pod `--out`: gdy `--out` leży w katalogu `sourcePath`, kompilator czyta kopie z obrazów wejścia i katalogów roboczych prób tego i wcześniejszych przebiegów. Te pliki idą do osobnego pola `inOutputDirectory`. Katalog przebiegu jest rozpoznawany po tożsamości, nie po nazwie: zaraz po utworzeniu katalogu, przed kopiowaniem plików wejścia, `createRunDir` zapisuje w nim zwykły plik znacznika `.mutamonkey-run`, więc ma go nawet wcześnie przerwany przebieg. Do `inOutputDirectory` trafia wyłącznie plik nieobjęty planem w poddrzewie kopii narzędzia (`input/` albo `workspace/` próby) leżący w katalogu bezpośrednio pod `realpath(--out)`, który ma `.mutamonkey-run` jako zwykły plik (`lstat`, nie dowiązanie ani katalog) i nie zawiera samego korzenia badanego projektu. Każdy inny plik pod `--out` oraz każdy plik jawnie obecny w planie jest porównywany. Narzędzie traktuje poddrzewa `input/` i `workspace/` w swoim katalogu przebiegu jako własne artefakty, więc nie odróżnia pliku ręcznie dopisanego do cudzego `input/` albo `workspace/` od kopii utworzonej przez wcześniejszy przebieg.
+After writing the plan and before the baseline, `run` compiles the user's
+project (the `source check` stage). It compiles the project, not the input
+image, because the image is built from the plan and would repeat any omission
+in that plan. The compilation uses the same flags as mutant attempts (device,
+key, `-t`, `-l`, `-O`) and the `--timeout-build` limit, plus
+`--debug-log-level 1 --debug-log-output <archive>`. The log archive contains a
+`config.txt` file with a “Project Source Files” section: canonical absolute
+paths of files accepted by the compiler for the device and flags. The tool
+converts each path to a real path relative to the project's real root, just as
+it does for plan paths, and compares it with every active file in the plan,
+regardless of role (mutation files, tests, helpers, files outside `--scope`,
+and excluded files). A file outside the project remains an absolute path in
+the message.
 
-### Plik użytkownika i starsze przebiegi pod `--out`
+The comparison excludes only files in run directories under `--out`: when
+`--out` is inside `sourcePath`, the compiler reads copies from input images and
+attempt workspaces from this and earlier runs. These files go in a separate
+`inOutputDirectory` field. A run directory is identified by its marker, not
+its name: immediately after creating the directory and before copying input
+files, `createRunDir` writes the regular marker file `.mutamonkey-run`, so even
+a run interrupted early has it. A file goes into `inOutputDirectory` only if
+it is an unplanned file in the tool's copy subtree (`input/` or an attempt's
+`workspace/`), inside a directory directly under `realpath(--out)` that has
+`.mutamonkey-run` as a regular file (`lstat`, not a symlink or directory), and
+that directory does not contain the root of the project being checked. Every
+other file under `--out`, and every file explicitly present in the plan, is
+compared. The tool treats `input/` and `workspace/` subtrees in its run
+directory as its own artifacts, so it does not distinguish a file manually
+added to another run's `input/` or `workspace/` from a copy created by an
+earlier run.
 
-Plik `.mc` wskazany bezpośrednio w `sourcePath` może trafić do planu, a przy przeglądaniu katalogów z `sourcePath` plan pomija poddrzewo `--out` wraz z plikami użytkownika, które w nim leżą (np. `source/out/lib/Uncovered.mc` przy `--out source/out`). Kompilator ten plik buduje, więc nie powstają w nim mutanty, a ocena wyglądałaby na kompletną. Ostrzeżenie planu o `--out` w `sourcePath` mówi tylko, że kopie z obrazów wejścia mogą psuć zwykły build. Nie mówi, że plik użytkownika wypada z planu. Dlatego taki plik daje różnicę i kod 4 z jego nazwą, jak każdy inny plik pominięty przez plan. Rozwiązanie: `--out` poza `sourcePath`. `--out` nad projektem (np. `..`) nie zmienia niczego, nawet gdy katalog projektu ma nazwę o kształcie katalogu przebiegu: pliki projektu są porównywane jak zwykle.
+### User files and older runs under `--out`
 
-Katalogi przebiegów ze starszych wersji narzędzia nie mają znacznika `.mutamonkey-run`, więc ich kopie pod `--out` wchodzą do porównania i mogą zakończyć przebieg kodem 4. Gdy w `missingFromPlan` jest plik pod `realpath(--out)`, komunikat błędu przypomina o tym i podaje naprawę: przenieść `--out` poza `sourcePath` albo usunąć stary katalog przebiegu.
+A `.mc` file named directly in `sourcePath` can be included in the plan. When
+planning directories in `sourcePath`, the planner skips the `--out` subtree,
+including user files there (for example, `source/out/lib/Uncovered.mc` when
+`--out source/out`). The compiler builds that file, so no mutants are created
+for it and the assessment could appear complete. The plan warning about `--out`
+inside `sourcePath` says only that copies from input images can break a normal
+build. It does not say that a user file is omitted from the plan. Such a file
+therefore causes a difference and exit code 4, with its name, like any other
+file omitted by the plan. Fix: put `--out` outside `sourcePath`. Setting
+`--out` above the project (for example, `..`) changes nothing, even when the
+project directory has a name shaped like a run directory: project files are
+compared as usual.
 
-| Wynik | Co dalej |
+Run directories from older tool versions do not have the `.mutamonkey-run`
+marker, so their copies under `--out` are included in the comparison and may
+end the run with exit code 4. If `missingFromPlan` includes a file under
+`realpath(--out)`, the error message mentions this and suggests moving `--out`
+outside `sourcePath` or removing the old run directory.
+
+| Result | Next step |
 | --- | --- |
-| listy równe (`equal`) | przebieg idzie dalej |
-| listy różne (`differs`) | kod 4 przed baseline; komunikat wymienia pliki, które kompilator buduje, a plan ich nie ma, oraz pliki planu, których kompilator nie buduje; żaden mutant nie dostaje próby ani `verdict.json` |
-| brak listy (`unavailable`) | przebieg idzie dalej z ostrzeżeniem na stderr i powodem w dowodach |
+| lists match (`equal`) | the run continues |
+| lists differ (`differs`) | exit code 4 before baseline; the message names files built by the compiler but absent from the plan, and plan files not built by the compiler; no mutant gets an attempt or `verdict.json` |
+| list unavailable (`unavailable`) | the run continues with a warning on stderr and the reason recorded in evidence |
 
-O wyniku decyduje obecność listy, nie kod wyjścia kompilatora. Kompilacja z błędem też ma listę i jest porównywana: przy równych listach przebieg idzie dalej, a błąd budowania zgłasza baseline (kod 3), jak dotąd. Listę daje tylko kompilacja, która zakończyła się sama z kodem wyjścia (`termination: "process-exit"`, brak sygnału i niepusty `exitCode`). Kompilacja zatrzymana po `--timeout-build`, sygnałem do przebiegu albo sygnałem wysłanym bezpośrednio do kompilatora mogła zapisać dziennik przed zatrzymaniem, więc jej lista nic nie rozstrzyga: wynik to `unavailable` z powodem wskazującym limit czasu albo sygnał, także gdy lista jest obecna albo równa planowi. Sygnał odebrany przez przebieg w trakcie kontroli, także w czasie zatrzymywania kompilacji po limicie czasu, wygrywa z jej wynikiem: przebieg kończy się kodem 130 jak przerwanie przed baseline, mutanty `Pending`, bez kodu 4 i bez ostrzeżenia o braku listy.
+The result depends on whether a list is available, not on the compiler's exit
+code. A failed compilation still has a list and is compared: if the lists
+match, the run continues and the baseline reports the build failure (exit code
+3), as before. A list is used only when compilation terminated by itself with
+an exit code (`termination: "process-exit"`, no signal, and non-null
+`exitCode`). A compilation stopped by `--timeout-build`, a run signal, or a
+signal sent directly to the compiler may have written a log before stopping,
+so its list does not decide the result: the outcome is `unavailable`, with a
+reason identifying the timeout or signal, even if the list is present or
+matches the plan. A signal received by the run during the check, including
+while stopping a timed-out compiler, takes precedence: the run exits with code
+130 as it would if interrupted before baseline, mutants remain `Pending`, and
+there is no exit code 4 or missing-list warning.
 
-## Dlaczego brak listy nie blokuje przebiegu
+## Why a missing list does not block the run
 
-Flagi dziennika są sprawdzone tylko na SDK 9.2.0, jedynym zainstalowanym. `monkeyc` z SDK 9.2.0 odrzuca nieznaną opcję kodem 101 („Unrecognized option”) i nie zapisuje archiwum, więc SDK bez tych flag nie zbudowałoby z nimi projektu. Nie da się pokazać, że wszystkie wspierane wersje je mają, więc brak listy nie kończy przebiegu: projekt buduje się dalej tak jak przed tą kontrolą, a użytkownik widzi ostrzeżenie z powodem. Powody, które rozróżnia narzędzie:
+The log flags have been checked only on SDK 9.2.0, the only installed version.
+`monkeyc` from SDK 9.2.0 rejects an unknown option with code 101 (“Unrecognized
+option”) and does not write an archive, so an SDK without these flags would not
+build a project with them. We cannot show that all supported versions have the
+flags, so a missing list does not end the run: the project continues to build
+as it did before this check, and the user sees a warning with the reason. The
+tool distinguishes these reasons:
 
-- `monkeyc` nie przyjmuje flag dziennika (w wyjściu „Unrecognized option”);
-- `monkeyc` nie zapisał archiwum (np. bez klucza `-y` kończy się kodem 101 przed dziennikiem; baseline zgłosi wtedy ten sam błąd);
-- archiwum nie ma czytelnego `config.txt` albo `config.txt` nie ma sekcji „Project Source Files”; czytnik sprawdza rozmiar i CRC-32 z katalogu centralnego archiwum, więc uszkodzone archiwum też tu trafia;
-- kompilacja przekroczyła `--timeout-build` (nawet jeśli zostawiła dziennik);
-- kompilator został zabity sygnałem albo zakończył się bez kodu wyjścia (nawet jeśli zostawił dziennik);
-- `monkeyc` się nie uruchomił.
+- `monkeyc` does not accept the log flags (output contains “Unrecognized option”);
+- `monkeyc` did not write an archive (for example, without the `-y` key it exits with code 101 before writing a log; the baseline reports the same error);
+- the archive has no readable `config.txt`, or `config.txt` has no “Project Source Files” section; the reader checks the archive's central-directory size and CRC-32, so a damaged archive also falls into this case;
+- compilation exceeded `--timeout-build` (even if it left a log);
+- the compiler was killed by a signal or exited without an exit code (even if it left a log);
+- `monkeyc` did not start.
 
-## Dowody w katalogu przebiegu
+## Evidence in the run directory
 
-- `source-check.json`: `process` (argv, cwd, kod wyjścia, sygnał, `termination`, `durationMs`, ścieżki logów jak w `compile.json`), `debugLog` (`config`, `no-archive`, `no-config`), `configFile`, `plan`, `compiler` i `inOutputDirectory` (posortowane listy ścieżek; `compiler` to `null` bez listy, `inOutputDirectory` to pliki w katalogach przebiegów pod `--out`) oraz `result`.
-- `source-check/stdout.log`, `source-check/stderr.log`: wyjście kompilatora.
-- `source-check/config.txt`: `config.txt` z archiwum dziennika, gdy był.
+- `source-check.json`: `process` (argv, cwd, exit code, signal, `termination`, `durationMs`, log paths as in `compile.json`), `debugLog` (`config`, `no-archive`, `no-config`), `configFile`, `plan`, `compiler`, `inOutputDirectory` (sorted path lists; `compiler` is `null` when no list is available; `inOutputDirectory` contains files in run directories under `--out`), and `result`.
+- `source-check/stdout.log`, `source-check/stderr.log`: compiler output.
+- `source-check/config.txt`: `config.txt` from the log archive, when available.
 
-PRG, `gen/`, `mir/` i archiwum dziennika powstają w katalogu tymczasowym, usuwanym po kontroli, więc `argv` w `source-check.json` wskazuje już nieistniejące pliki. Katalog przebiegu może leżeć w `sourcePath` projektu, a kompilator pisze swoje pliki obok PRG.
+The PRG, `gen/`, `mir/`, and log archive are created in a temporary
+directory that is removed after the check, so `argv` in `source-check.json`
+points to files that no longer exist. The run directory can be inside the
+project's `sourcePath`, and the compiler writes its files next to the PRG.
 
-## Fakty z SDK 9.2.0
+## Facts from SDK 9.2.0
 
-- Kompilacja w miejscu z `-o` poza projektem nic w projekcie nie zapisuje.
-- Lista jest w `config.txt` także po błędzie składni i po błędzie typów (kod 100), z tymi samymi plikami co po udanym buildzie.
-- Nieznana opcja daje kod 101 i nie zostawia archiwum.
-- Kontrola kosztuje jedną kompilację projektu: 1,92–2,16 s w trzech przebiegach smoke na `examples/validation` (`durationMs` w `source-check.json`, 21 grudnia 2026 r., Apple M1 Pro). Smoke trwał 19–20 s.
-- `test/sdk/sources.sdk.ts` porównuje kompilację projektu, plan i kompilację obrazu. Wpis `$(dirs)/More.mc` z `dirs = more;shared` wybiera pliki w obu katalogach.
+- An in-place compilation with `-o` outside the project writes nothing to the project.
+- The list is in `config.txt` after syntax errors and type errors (code 100), with the same files as after a successful build.
+- An unknown option returns code 101 and leaves no archive.
+- The check costs one project compilation: 1.92–2.16 s in three smoke runs on `examples/validation` (`durationMs` in `source-check.json`, December 21, 2026, Apple M1 Pro). The smoke runs took 19–20 s.
+- `test/sdk/sources.sdk.ts` compares project compilation, the plan, and image compilation. The `$(dirs)/More.mc` entry with `dirs = more;shared` selects files in both directories.
 
-## Atrapa toolchainu
+## Fake toolchain
 
-Kontrola ma własną kolejkę `listSources` w programie atrapy, więc nie przesuwa kolejek `compile` prób. Nagranie `listSources` ma pole `sources`: ścieżki względem katalogu projektu, które atrapa zapisuje jako `config.txt` ze ścieżkami bezwzględnymi; bez tego pola kompilator nie zostawił archiwum. Pusta kolejka to kompilator bez flag dziennika (kod 101, brak archiwum), więc testy sprzed kontroli przechodzą jej ścieżką bez listy.
+The check has its own `listSources` queue in the fake program, so it does not
+advance the attempt `compile` queues. A `listSources` recording has a `sources`
+field: paths relative to the project directory, which the fake writes to
+`config.txt` as absolute paths. Without this field, the compiler leaves no
+archive. An empty queue represents a compiler without the log flags (code 101,
+no archive), so tests written before the check follow its no-list path.

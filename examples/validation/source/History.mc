@@ -1,9 +1,9 @@
 using Toybox.Lang;
 
-// Zakres celowo niepokryty: żaden test nie wywołuje tych funkcji, więc ich mutanty przechodzą wszystkie testy
-// (Survived) i obniżają mutation score. Tak wygląda kod, którego testy nie sięgają.
+// These functions deliberately have no tests. Their mutants survive
+// and lower the mutation score.
 module History {
-    // Średni czas interwału; zero, gdy nie było interwałów.
+    // Return zero when there are no intervals.
     function average(total as Lang.Number, count as Lang.Number) as Lang.Number {
         if (count == 0) {
             return 0;
@@ -11,17 +11,17 @@ module History {
         return total / count;
     }
 
-    // W tym tygodniu przebiegło więcej niż w poprzednim.
+    // Compare this week with last week.
     function isImproving(thisWeek as Lang.Number, lastWeek as Lang.Number) as Lang.Boolean {
         return thisWeek > lastWeek;
     }
 
-    // Przerwa jest wskazana po trzech dniach z rzędu albo po długim treningu.
+    // Rest after three consecutive days or a long workout.
     function needsRest(streak as Lang.Number, minutes as Lang.Number) as Lang.Boolean {
         return streak >= 3 || minutes > 90;
     }
 
-    // Czas w pełnych minutach.
+    // Count whole minutes.
     function wholeMinutes(seconds as Lang.Number) as Lang.Number {
         return seconds / 60;
     }
