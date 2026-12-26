@@ -40,7 +40,7 @@
     "device-matrix": "npm run build && node scripts/device-matrix.ts"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.12",
     "parse5": "8.1.1",
     "typescript": "7.0.2"
   },
