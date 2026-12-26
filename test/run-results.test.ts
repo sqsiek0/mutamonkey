@@ -7,7 +7,7 @@ import type { PlannedMutant } from "../src/mutation/selection.ts";
 import type { MutantState, StateCounts } from "../src/run/results.ts";
 import type { RunRecord } from "../src/run/run-study.ts";
 import type { VerdictRecord } from "../src/run/verdict-record.ts";
-import { projectDir, runCli, stubSdk, type CliResult } from "./helpers/cli.ts";
+import { REPO_ROOT, projectDir, runCli, stubSdk, type CliResult } from "./helpers/cli.ts";
 import { fakeRun, fakeRunGated, readJson, runDirOf, runRecord, type SyntheticRecording } from "./helpers/fake-run.ts";
 import { comparisons, GOAL, loopProject, sequence, type AttemptSpec } from "./helpers/sequence.ts";
 
@@ -384,7 +384,7 @@ describe("run: run.json records the run's provenance", () => {
 
     const record = run.record;
     const configPath = join(run.project, "mutamonkey.config.json");
-    assert.equal(record.tool.version, "0.0.0");
+    assert.equal(record.tool.version, readJson<{ version: string }>(join(REPO_ROOT, "package.json")).version);
     assert.equal(record.node, process.version);
     assert.equal(record.sdkVersion, "9.2.0");
     assert.equal(record.device, "venu441mm");

@@ -5,8 +5,12 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-compatible:
+        exclude-patterns: ["@markw65/monkeyc-optimizer"]
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: "/"
